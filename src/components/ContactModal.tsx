@@ -134,7 +134,10 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                       </div>
                       
                       <div className="space-y-2">
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40">
+                        <a 
+                          href="tel:+46709607208"
+                          className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40 hover:bg-gray-800/50 hover:border-green-500/50 transition-all cursor-pointer"
+                        >
                           <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
                             <Phone className="w-4 h-4 text-green-400" />
                           </div>
@@ -142,9 +145,12 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                             <p className="text-white font-medium text-sm">070-9 60 72 08</p>
                             <p className="text-gray-500 text-xs">Ring oss direkt</p>
                           </div>
-                        </div>
+                        </a>
                         
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40">
+                        <a 
+                          href="mailto:hej@kodco.se"
+                          className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40 hover:bg-gray-800/50 hover:border-green-500/50 transition-all cursor-pointer"
+                        >
                           <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
                             <Mail className="w-4 h-4 text-green-400" />
                           </div>
@@ -152,7 +158,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                             <p className="text-white font-medium text-sm">hej@kodco.se</p>
                             <p className="text-gray-500 text-xs">Skicka ett mejl</p>
                           </div>
-                        </div>
+                        </a>
                         
                         <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40">
                           <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">

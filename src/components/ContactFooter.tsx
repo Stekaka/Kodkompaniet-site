@@ -38,36 +38,38 @@ export default function ContactFooter({ onOpenContact }: ContactFooterProps) {
         {/* Kontaktinformation */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           {/* Telefon */}
-          <motion.div 
+          <motion.a
+            href="tel:+46709607208"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-center"
+            className="text-center block hover:scale-105 transition-transform duration-300"
           >
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
               <Phone className="w-8 h-8 text-green-400" />
             </div>
             <h3 className="text-xl font-semibold mb-2">Ring oss</h3>
-            <p className="text-green-400 font-mono text-lg">0709-60 72 08</p>
+            <p className="text-green-400 font-mono text-lg hover:text-green-300 transition-colors">0709-60 72 08</p>
             <p className="text-gray-400 text-sm">Få svar direkt</p>
-          </motion.div>
+          </motion.a>
 
           {/* Email */}
-          <motion.div 
+          <motion.a
+            href="mailto:hej@kodco.se"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="text-center"
+            className="text-center block hover:scale-105 transition-transform duration-300"
           >
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
               <Mail className="w-8 h-8 text-green-400" />
             </div>
             <h3 className="text-xl font-semibold mb-2">Skicka mejl</h3>
-            <p className="text-green-400 font-mono text-lg">hej@kodco.se</p>
+            <p className="text-green-400 font-mono text-lg hover:text-green-300 transition-colors">hej@kodco.se</p>
             <p className="text-gray-400 text-sm">Få svar snabbt</p>
-          </motion.div>
+          </motion.a>
 
           {/* Plats */}
           <motion.div 
@@ -125,7 +127,7 @@ export default function ContactFooter({ onOpenContact }: ContactFooterProps) {
               Boka gratis rådgivning
             </button>
             <a 
-              href="mailto:hej@kodkompaniet.se" 
+              href="mailto:hej@kodco.se" 
               className="border border-green-400 text-green-400 hover:bg-green-400 hover:text-black font-semibold py-3 px-8 rounded-xl text-lg transition-all duration-300"
             >
               Skicka direkt mejl

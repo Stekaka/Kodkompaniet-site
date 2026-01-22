@@ -191,9 +191,9 @@ export default function ProcessSection() {
 						{/* Steg */}
 						<div className="w-full max-w-4xl mx-auto relative z-10 h-full">
 							{steps.map((step, i) => {
-								const stepPos = isMobile
-								  ? 82 - ((i + 0.5) * (64 / steps.length)) // från botten till toppen på mobil
-								  : 95 - ((i + 0.5) * (84 / steps.length))
+								                       const stepPos = isMobile
+                         ? 60 - ((i + 0.5) * (45 / steps.length)) // från botten till toppen på mobil, lyft upp ännu mer
+                         : 95 - ((i + 0.5) * (84 / steps.length))
 								const stepTrigger = (i + 1) / steps.length
 								const visible = progress > stepTrigger - 0.1
 								const side = i % 2 === 0 ? 'left' : 'right'
@@ -219,10 +219,10 @@ export default function ProcessSection() {
 											<span className="flex-shrink-0 drop-shadow-[0_0_8px_#22c55e]">{step.icon}</span>
 										)}
 										<div>
-											<h3 className="text-xl md:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-200 via-lime-300 to-green-100 drop-shadow-[0_0_8px_#22c55e]">
-												{step.title}
-											</h3>
-											<p className="text-green-100 text-base md:text-lg">{step.desc}</p>
+											                             <h3 className="text-sm sm:text-lg md:text-xl lg:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-200 via-lime-300 to-green-100 drop-shadow-[0_0_8px_#22c55e]">
+                               {step.title}
+                             </h3>
+                             <p className="text-green-100 text-xs sm:text-sm md:text-base lg:text-lg">{step.desc}</p>
 										</div>
 										{side === 'right' && (
 											<span className="flex-shrink-0 drop-shadow-[0_0_8px_#22c55e]">{step.icon}</span>

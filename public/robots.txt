@@ -1,0 +1,34 @@
+User-agent: *
+Allow: /
+
+# Tillåt SEO-viktiga filer
+Allow: /favicon.svg
+Allow: /sitemap.xml
+Allow: /.well-known/
+
+# Block access to sensitive areas
+Disallow: /_next/static/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /private/
+Disallow: /.env
+Disallow: /.git
+
+# Speciella regler för SEO-bots
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
+
+User-agent: lighthouse
+Allow: /
+Crawl-delay: 0
+
+# Sitemap
+Sitemap: https://kodkompaniet.se/sitemap.xml
+
+# Crawl-delay för andra bots
+Crawl-delay: 1

@@ -6,7 +6,7 @@ interface ContactSectionProps {
 
 export default function ContactSection({ onOpenContact }: ContactSectionProps) {
   return (
-    <section id="contact" className="bg-gradient-to-b from-black to-gray-900 text-white py-32 px-6">
+    <section id="contact-section" className="bg-gradient-to-b from-black to-gray-900 text-white py-32 px-6">
       <div className="max-w-3xl mx-auto text-center">
         <h2 className="text-4xl md:text-5xl font-bold mb-8">Redo att snacka?</h2>
         <p className="text-lg mb-10 text-gray-300">

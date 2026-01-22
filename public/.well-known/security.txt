@@ -1,0 +1,5 @@
+Contact: mailto:security@kodkompaniet.se
+Expires: 2025-12-31T23:59:59.000Z
+Preferred-Languages: sv, en
+Canonical: https://kodkompaniet.se/.well-known/security.txt
+Policy: https://kodkompaniet.se/security-policy

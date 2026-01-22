@@ -8,6 +8,52 @@ import clsx from 'clsx'
 export default function HamburgerMenu() {
   const [open, setOpen] = useState(false)
 
+  const handleLinkClick = (href: string) => {
+    setOpen(false)
+    
+    // Hantera olika länkar
+    if (href === '/') {
+      // Scrolla till toppen för start
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      })
+    } else if (href === '#process') {
+      // Specialhantering för process - scrolla till efter "Lansering" steget
+      setTimeout(() => {
+        const element = document.getElementById('process')
+        if (element) {
+          // Beräkna position efter "Lansering" steget (4:e steget av 4)
+          const sectionHeight = element.offsetHeight
+          const windowHeight = window.innerHeight
+          // Scrolla till 85% av sektionen för att visa "Lansering" och lite efter
+          const scrollToPosition = (sectionHeight * 0.85) - windowHeight / 2
+          
+          window.scrollTo({
+            top: scrollToPosition,
+            behavior: 'smooth'
+          })
+        }
+      }, 150)
+    } else if (href.startsWith('#')) {
+      // Normal smooth scroll med offset för andra sektioner
+      setTimeout(() => {
+        const targetId = href.substring(1) // Ta bort #
+        const element = document.getElementById(targetId)
+        if (element) {
+          const offset = 100 // Normal offset för header/menu
+          const elementPosition = element.getBoundingClientRect().top
+          const offsetPosition = elementPosition + window.pageYOffset - offset
+          
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth'
+          })
+        }
+      }, 150) // Liten fördröjning för att menyn ska stängas först
+    }
+  }
+
   return (
     <>
       {/* 🍔 Hamburger / X button */}
@@ -67,13 +113,12 @@ export default function HamburgerMenu() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.15 * i }}
                 >
-                  <Link
-                    href={href}
-                    className="text-3xl md:text-5xl font-bold text-white hover:text-lime-400 transition-all"
-                    onClick={() => setOpen(false)}
+                  <button
+                    onClick={() => handleLinkClick(href)}
+                    className="text-3xl md:text-5xl font-bold text-white hover:text-lime-400 transition-all bg-transparent border-none cursor-pointer"
                   >
                     {label}
-                  </Link>
+                  </button>
                 </motion.div>
               ))}
             </nav>

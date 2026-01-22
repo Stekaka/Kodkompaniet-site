@@ -12,6 +12,7 @@ interface ContactModalProps {
 
 export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [mounted, setMounted] = useState(false)
+  const [scrollPosition, setScrollPosition] = useState(0)
 
   useEffect(() => {
     setMounted(true)
@@ -22,23 +23,23 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
     if (isOpen) {
       // Save current scroll position
       const scrollY = window.scrollY
+      setScrollPosition(scrollY)
       document.body.style.position = 'fixed'
       document.body.style.top = `-${scrollY}px`
       document.body.style.width = '100%'
     } else {
       // Restore scroll position
-      const scrollY = document.body.style.top
       document.body.style.position = ''
       document.body.style.top = ''
       document.body.style.width = ''
-      window.scrollTo(0, parseInt(scrollY || '0') * -1)
+      window.scrollTo(0, scrollPosition)
     }
     return () => {
       document.body.style.position = ''
       document.body.style.top = ''
       document.body.style.width = ''
     }
-  }, [isOpen])
+  }, [isOpen, scrollPosition])
 
   // Close modal on escape key
   useEffect(() => {
@@ -71,112 +72,104 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
           />
           
           {/* Modal Container */}
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
             onClick={onClose}
           >
             {/* Modal */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-[95vw] sm:max-w-4xl lg:max-w-5xl max-h-[95vh] sm:max-h-[95vh]"
-              onClick={(e) => e.stopPropagation()} // Prevent closing when clicking modal content
+              className="relative w-full max-w-3xl max-h-[90vh] overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Content */}
               <motion.div
-                initial={{ y: 50, opacity: 0 }}
+                initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.1 }}
-                className="relative bg-gradient-to-br from-gray-900 via-gray-800 to-black rounded-3xl shadow-2xl border border-gray-600/50 overflow-hidden backdrop-blur-xl"
-                style={{
-                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05)'
-                }}
+                className="relative bg-gradient-to-br from-gray-900 via-gray-800 to-black rounded-2xl shadow-2xl border border-gray-600/30 overflow-hidden"
               >
                 {/* Header */}
-                <div className="relative p-2 sm:p-3 md:p-4 lg:p-6 pb-2 sm:pb-3 md:pb-4 border-b border-gray-600/30 bg-gradient-to-r from-gray-900/50 to-gray-800/50">
+                <div className="relative p-4 border-b border-gray-600/20 bg-gradient-to-r from-gray-900/50 to-gray-800/50">
                   <button
                     onClick={onClose}
-                    className="absolute top-1 right-1 sm:top-2 sm:right-2 md:top-4 md:right-4 p-1.5 sm:p-2 rounded-full bg-gray-800/80 hover:bg-gray-700 transition-all duration-200 group backdrop-blur-sm border border-gray-600/30"
+                    className="absolute top-3 right-3 p-1.5 rounded-lg bg-gray-800/60 hover:bg-gray-700/60 transition-colors border border-gray-600/30"
                     aria-label="Stäng"
                   >
-                    <X className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400 group-hover:text-white transition-colors" />
+                    <X className="w-4 h-4 text-gray-400 hover:text-white transition-colors" />
                   </button>
                   
-                  <div className="text-center pr-10 sm:pr-12">
-                    <div className="inline-flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center">
-                        <Mail className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-white" />
+                  <div className="text-center pr-10">
+                    <div className="inline-flex items-center gap-2 mb-2">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center">
+                        <Mail className="w-4 h-4 text-white" />
                       </div>
                     </div>
-                    <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-white mb-2 bg-gradient-to-r from-white via-green-100 to-green-200 bg-clip-text text-transparent">
+                    <h2 className="text-lg font-semibold text-white mb-1">
                       Boka gratis rådgivning
                     </h2>
-                    <p className="text-gray-300 text-xs sm:text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
-                      Låt oss diskutera ditt projekt över en kopp kaffe ☕ Vi hjälper dig att skapa något fantastiskt!
+                    <p className="text-gray-400 text-sm">
+                      Låt oss diskutera ditt projekt över en kopp kaffe ☕
                     </p>
                   </div>
                 </div>
 
-                {/* Contact Info & Form */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 min-h-0">
+                {/* Content Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-2">
                   {/* Contact Info */}
-                  <div className="p-2 sm:p-3 md:p-4 lg:p-6 bg-gradient-to-br from-green-900/15 via-green-800/10 to-transparent border-b lg:border-b-0 lg:border-r border-gray-600/30 relative overflow-hidden">
-                    {/* Decorative gradient overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-transparent pointer-events-none" />
-                    
-                    <div className="relative space-y-3 sm:space-y-4">
+                  <div className="hidden lg:block p-4 bg-gradient-to-br from-green-900/10 to-transparent border-r border-gray-600/20">
+                    <div className="space-y-3">
                       <div>
-                        <h3 className="text-lg sm:text-xl font-bold text-white mb-2 sm:mb-3 bg-gradient-to-r from-green-200 to-green-100 bg-clip-text text-transparent">
-                          Låt oss snacka webbutveckling! ☕
+                        <h3 className="text-base font-semibold text-white mb-2">
+                          Låt oss snacka webbutveckling!
                         </h3>
-                        <p className="text-gray-300 leading-relaxed text-xs sm:text-sm">
+                        <p className="text-gray-400 text-sm leading-relaxed">
                           Vi älskar att prata om design, teknik och digital strategi. 
                           Oavsett om du har en klar vision eller bara en känsla av vad du vill ha, 
                           så hjälper vi dig att förverkliga det.
                         </p>
                       </div>
                       
-                      <div className="space-y-3 sm:space-y-5">
-                        <div className="flex items-center gap-3 sm:gap-4 p-2 sm:p-3 rounded-xl bg-gray-800/40 border border-gray-700/50 hover:bg-gray-800/60 transition-colors">
-                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
-                            <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-green-400" />
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40">
+                          <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                            <Phone className="w-4 h-4 text-green-400" />
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-gray-300 font-medium text-sm sm:text-base">070-123 45 67</p>
-                            <p className="text-gray-500 text-xs sm:text-sm">Ring oss direkt</p>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-3 sm:gap-4 p-2 sm:p-3 rounded-xl bg-gray-800/40 border border-gray-700/50 hover:bg-gray-800/60 transition-colors">
-                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
-                            <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-green-400" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-gray-300 font-medium text-sm sm:text-base">hej@kodkompaniet.se</p>
-                            <p className="text-gray-500 text-xs sm:text-sm">Skicka ett mejl</p>
+                          <div>
+                            <p className="text-white font-medium text-sm">070-9 60 72 08</p>
+                            <p className="text-gray-500 text-xs">Ring oss direkt</p>
                           </div>
                         </div>
                         
-                        <div className="flex items-center gap-3 sm:gap-4 p-2 sm:p-3 rounded-xl bg-gray-800/40 border border-gray-700/50 hover:bg-gray-800/60 transition-colors">
-                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
-                            <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-green-400" />
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40">
+                          <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                            <Mail className="w-4 h-4 text-green-400" />
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-gray-300 font-medium text-sm sm:text-base">Stockholm, Sverige</p>
-                            <p className="text-gray-500 text-xs sm:text-sm">Vi träffas gärna på plats</p>
+                          <div>
+                            <p className="text-white font-medium text-sm">hej@kodco.se</p>
+                            <p className="text-gray-500 text-xs">Skicka ett mejl</p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-800/30 border border-gray-700/40">
+                          <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                            <MapPin className="w-4 h-4 text-green-400" />
+                          </div>
+                          <div>
+                            <p className="text-white font-medium text-sm">Göteborg, Sverige</p>
+                            <p className="text-gray-500 text-xs">Vi träffas gärna på plats</p>
                           </div>
                         </div>
                       </div>
                       
-                      <div className="pt-4 sm:pt-6 border-t border-gray-600/30">
-                        <div className="flex items-center gap-3 p-3 sm:p-4 rounded-xl bg-green-900/20 border border-green-700/30">
-                          <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-green-500/30 flex items-center justify-center flex-shrink-0">
-                            <span className="text-green-400 text-xs sm:text-sm">⏱️</span>
-                          </div>
-                          <p className="text-green-200 text-xs sm:text-sm leading-relaxed">
-                            Vi svarar oftast inom 1 arbetsdag och bjuder alltid på kaffet! ☕
+                      <div className="pt-2 border-t border-gray-600/20">
+                        <div className="flex items-center gap-2 p-3 rounded-lg bg-green-900/15 border border-green-700/20">
+                          <span className="text-green-400 text-sm">⏱️</span>
+                          <p className="text-green-300 text-xs">
+                            Vi svarar inom 1 arbetsdag och bjuder alltid på kaffet när du besöker oss! ☕
                           </p>
                         </div>
                       </div>
@@ -184,13 +177,8 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                   </div>
                   
                   {/* Contact Form */}
-                  <div className="p-2 sm:p-3 md:p-4 lg:p-6 bg-gradient-to-br from-gray-900/30 to-gray-800/20 relative overflow-hidden">
-                    {/* Decorative gradient overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-tl from-green-500/3 to-transparent pointer-events-none" />
-                    
-                    <div className="relative">
-                      <ContactForm />
-                    </div>
+                  <div className="bg-gradient-to-br from-gray-900/30 to-gray-800/20">
+                    <ContactForm />
                   </div>
                 </div>
               </motion.div>

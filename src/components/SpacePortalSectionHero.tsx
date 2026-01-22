@@ -6,6 +6,24 @@ import { useRef, useEffect, useState } from 'react'
 import SpacePortalStars from './SpacePortalStars'
 import { Typewriter } from 'react-simple-typewriter'
 
+// Client-only Canvas component to prevent hydration errors
+function ClientCanvas({ progress }: { progress: number }) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted) {
+    return null
+  }
+
+  return (
+    <Canvas camera={{ position: [0, 0, 5], fov: 75 }}>
+      <SpacePortalStars progress={progress} />
+    </Canvas>
+  )
+}
 
 function lerp(input: number, inputRange: number[], outputRange: number[]) {
   for (let i = 1; i < inputRange.length; i++) {
@@ -22,10 +40,14 @@ interface SpacePortalSectionHeroProps {
 }
 
 export default function SpacePortalSectionHero({ onOpenContact }: SpacePortalSectionHeroProps) {
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
-  
+  const [isMobile, setIsMobile] = useState(false)
   const [progress, setProgress] = useState(0)
   const wrapperRef = useRef<HTMLDivElement>(null)
+  
+  useEffect(() => {
+    // Set mobile state on client side only
+    setIsMobile(typeof window !== 'undefined' && window.innerWidth < 768)
+  }, [])
   
   useEffect(() => {
     const handleScroll = () => {
@@ -87,9 +109,7 @@ export default function SpacePortalSectionHero({ onOpenContact }: SpacePortalSec
         }}
       >
         <div className="absolute inset-0 w-full h-full z-0 pointer-events-none">
-          <Canvas camera={{ position: [0, 0, 5], fov: 75 }}>
-            <SpacePortalStars progress={progress} />
-          </Canvas>
+          <ClientCanvas progress={progress} />
         </div>
         <div className="absolute bottom-0 left-0 w-full h-24 bg-gradient-to-t from-black to-transparent pointer-events-none" />
       </div>
@@ -104,16 +124,16 @@ export default function SpacePortalSectionHero({ onOpenContact }: SpacePortalSec
           pointerEvents: heroOpacity < 0.05 ? 'none' : 'auto',
         }}
       >
-        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-extrabold tracking-tight bg-gradient-to-br from-white to-green-400 bg-clip-text text-transparent drop-shadow-lg px-4">
-          Kod & Co.
-        </h1>
-        <p className="text-lg sm:text-xl md:text-2xl mt-4 sm:mt-6 h-10 font-mono text-green-400 px-4">
-          <Typewriter
-            words={[
-              'Vi bygger hemsidor som imponerar.',
-              'Snabbt. Snyggt. Skräddarsytt.',
-              'Utan byråpriser.'
-            ]}
+                       <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-extrabold tracking-tight bg-gradient-to-br from-white to-green-400 bg-clip-text text-transparent drop-shadow-lg px-4">
+                 Kod & Co.
+               </h1>
+               <p className="text-lg sm:text-xl md:text-2xl mt-4 sm:mt-6 h-10 font-mono text-green-400 px-4">
+                 <Typewriter
+                   words={[
+                     'Vi bygger hemsidor som imponerar.',
+                     'Snabbt. Snyggt. Skräddarsytt.',
+                     'Modern webbutveckling utan byråpriser.'
+                   ]}
             loop={0}
             cursor
             cursorStyle="_"

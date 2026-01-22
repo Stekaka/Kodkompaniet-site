@@ -7,12 +7,13 @@ import HamburgerMenu from '@/components/HamburgerMenu'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ContactModal from '@/components/ContactModal'
 import ContactFooter from '@/components/ContactFooter'
+import ErrorBoundary from '@/components/ErrorBoundary'
 
-// Lazy load non-critical components
-const PricingSection = lazy(() => import('@/components/PricingSection'))
-const ProcessSection = lazy(() => import('@/components/ProcessSection'))
-const ContactSection = lazy(() => import('@/components/ContactSection'))
-const PortfolioSection = lazy(() => import('@/components/PortfolioSection'))
+// Lazy load non-critical components med error handling
+const PricingSection = lazy(() => import('@/components/PricingSection').catch(() => ({ default: () => <div className="p-8 text-center text-gray-400">Laddar priser...</div> })))
+const ProcessSection = lazy(() => import('@/components/ProcessSection').catch(() => ({ default: () => <div className="p-8 text-center text-gray-400">Laddar process...</div> })))
+const ContactSection = lazy(() => import('@/components/ContactSection').catch(() => ({ default: () => <div className="p-8 text-center text-gray-400">Laddar kontakt...</div> })))
+const PortfolioSection = lazy(() => import('@/components/PortfolioSection').catch(() => ({ default: () => <div className="p-8 text-center text-gray-400">Laddar portfolio...</div> })))
 
 export default function Home() {
   const pathname = usePathname()
@@ -23,32 +24,34 @@ export default function Home() {
   }, [pathname])
 
   return (
-    <div className="relative">
-      <HamburgerMenu />
-      <div className="relative z-10">
-        <SpacePortalSectionHero onOpenContact={() => setIsContactModalOpen(true)} />
-        <Suspense fallback={<LoadingSpinner />}>
-          <ProcessSection />
-        </Suspense>
-        <Suspense fallback={<LoadingSpinner />}>
-          <PricingSection onOpenContact={() => setIsContactModalOpen(true)} />
-        </Suspense>
-        <Suspense fallback={<LoadingSpinner />}>
-          <ContactSection onOpenContact={() => setIsContactModalOpen(true)} />
-        </Suspense>
-                         <Suspense fallback={<LoadingSpinner />}>
-                   <PortfolioSection />
-                 </Suspense>
-                 
-                 {/* Contact Footer */}
-                 <ContactFooter onOpenContact={() => setIsContactModalOpen(true)} />
-               </div>
-      
-      {/* Contact Modal */}
-      <ContactModal 
-        isOpen={isContactModalOpen} 
-        onClose={() => setIsContactModalOpen(false)} 
-      />
-    </div>
+    <ErrorBoundary>
+      <div className="relative">
+        <HamburgerMenu />
+        <div className="relative z-10">
+          <SpacePortalSectionHero onOpenContact={() => setIsContactModalOpen(true)} />
+          <Suspense fallback={<LoadingSpinner />}>
+            <ProcessSection />
+          </Suspense>
+          <Suspense fallback={<LoadingSpinner />}>
+            <PricingSection onOpenContact={() => setIsContactModalOpen(true)} />
+          </Suspense>
+          <Suspense fallback={<LoadingSpinner />}>
+            <ContactSection onOpenContact={() => setIsContactModalOpen(true)} />
+          </Suspense>
+          <Suspense fallback={<LoadingSpinner />}>
+            <PortfolioSection />
+          </Suspense>
+          
+          {/* Contact Footer */}
+          <ContactFooter onOpenContact={() => setIsContactModalOpen(true)} />
+        </div>
+        
+        {/* Contact Modal */}
+        <ContactModal 
+          isOpen={isContactModalOpen} 
+          onClose={() => setIsContactModalOpen(false)} 
+        />
+      </div>
+    </ErrorBoundary>
   )
 }

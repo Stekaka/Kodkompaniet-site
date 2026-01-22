@@ -20,7 +20,7 @@ export default function ContactFooter({ onOpenContact }: ContactFooterProps) {
             transition={{ duration: 0.6 }}
             className="text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-white via-green-100 to-green-200 bg-clip-text text-transparent"
           >
-            Låt oss skapa något fantastiskt tillsammans! 🚀
+                             Låt oss skapa något fantastiskt i Göteborg! 🚀
           </motion.h2>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
@@ -50,7 +50,7 @@ export default function ContactFooter({ onOpenContact }: ContactFooterProps) {
             </div>
             <h3 className="text-xl font-semibold mb-2">Ring oss</h3>
             <p className="text-green-400 font-mono text-lg">0709-60 72 08</p>
-            <p className="text-gray-400 text-sm">Få kontakt direkt</p>
+            <p className="text-gray-400 text-sm">Få svar direkt</p>
           </motion.div>
 
           {/* Email */}
@@ -65,7 +65,7 @@ export default function ContactFooter({ onOpenContact }: ContactFooterProps) {
               <Mail className="w-8 h-8 text-green-400" />
             </div>
             <h3 className="text-xl font-semibold mb-2">Skicka mejl</h3>
-            <p className="text-green-400 font-mono text-lg">hej@kod.se</p>
+            <p className="text-green-400 font-mono text-lg">hej@kodco.se</p>
             <p className="text-gray-400 text-sm">Få svar snabbt</p>
           </motion.div>
 
@@ -142,8 +142,8 @@ export default function ContactFooter({ onOpenContact }: ContactFooterProps) {
           className="text-center mt-12 pt-8 border-t border-gray-700"
         >
           <p className="text-gray-400">
-            © 2025 Kodkompaniet. Alla rättigheter förbehållna. 
-            Byggt med ❤️ och ☕ i Stockholm.
+            © 2025 Kod&Co. Alla rättigheter förbehållna. 
+            Byggt med ❤️ och ☕ i Göteborg.
           </p>
         </motion.div>
       </div>

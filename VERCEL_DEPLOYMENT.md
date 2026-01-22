@@ -15,13 +15,10 @@
 I Vercel dashboard, gå till Project Settings → Environment Variables och lägg till:
 
 ```
-RESEND_API_KEY=re_9AXFzSvF_Eb4Fa4c3d43nfJiytD6BFxt9
+RESEND_API_KEY=re_f9Tg9YSE_Ndi9H9oZZZyo4yVYZia8xsL8
 ```
 
-Eller använd SMTP_PASSWORD (samma värde):
-```
-SMTP_PASSWORD=re_9AXFzSvF_Eb4Fa4c3d43nfJiytD6BFxt9
-```
+**Viktigt:** Använd `RESEND_API_KEY` (inte SMTP_PASSWORD) eftersom vi använder Resend API direkt.
 
 ### 4. Deploy
 - Vercel deployar automatiskt när du pushar till main branch

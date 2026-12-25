@@ -43,10 +43,10 @@ function draw(w,h,p,t,mx=0,my=0,proof=false,playing=false,still=false){
  let ey=h*(tall?.614:.637)-earthH*.22+fadeIn*.46*h;
  img('assets/horizon.webp',xmid-earthW*(tall?.611:.50)+px*.22,ey+py*.21,earthW,earthH,1-fadeIn);
  const boost=Math.sin(launch*Math.PI);
- let shipX=mix(.50,tall?.5:.668,fadeIn)*w+px;
- let shipY=h*mix(tall?.487:.535,tall?.35:.49,fadeIn)+py+Math.sin(2.16*t+.45)*.008*h;
+ let shipX=mix(tall&&ph?.548:.50,tall?.5:.668,fadeIn)*w+px;
+ let shipY=h*mix(tall&&ph?.465:tall?.487:.535,tall?(h<655?.368:.35):.49,fadeIn)+py+Math.sin(2.16*t+.45)*.008*h;
  const angle=mix((tall?.636:clamp(.373,.636,(w/h)*.417))+mx*.043,tall?.081:.202,fadeIn)+.105*Math.sin(6.28*p)-.19*zoom+.018*Math.sin(t*1.52);
- let size=mix(Math.min(h*(tall?.142:.157),w*(tall?.247:.171)),Math.min(h*(tall?.076:.106),w*.171),fadeIn);
+ let size=mix(Math.min(h*(tall&&ph?.136:tall?.142:.157),w*(tall?.251:.171)),Math.min(h*(tall?.076:.106),w*.171),fadeIn);
  size+=h*.043*zoom;
  shipY+=h*.032*zoom-h*1.11*leave;shipX-=w*.085*leave;
  glow(shipX,shipY,.57*s,'124a3f',.17+process*.11);
@@ -71,14 +71,14 @@ function draw(w,h,p,t,mx=0,my=0,proof=false,playing=false,still=false){
  }
  if(first>.001){
    let font=Math.min(w*.241,h*(tall?.282:.464));
-   const y=(tall?.242:.352)*h+.336*font-fadeIn*h*.41-py*.5;
+   const y=(tall&&ph?.219:tall?.242:.352)*h+.336*font-fadeIn*h*.41-py*.5;
    add('S');add('T',xmid-px*.5,y);add('Z',1+.365*fadeIn,1+.365*fadeIn);
    text(-.106*font,0,font,660,-.055,'center',paper,first,'Kod&Co');
    circle(font*1.795,-.084*font,.083*font,lime,first);
    add('U');
  }
  if(process>.001){
-   const orbit=Math.min(w*(tall?.424:.21),h*.39),u=shipX,v=shipY;
+   const orbit=Math.min(w*(tall?.424:.21),h*(tall?.271:.39)),u=shipX,v=shipY;
    ellipse(u,v,orbit,orbit,0,.7,'bbd6bd',.153*process);
    ellipse(u,v,orbit*1.29,orbit*.36,-.63-.43*p,.6,'bbd6bd',.22*process);
    for(let i=0;i<72;i++){
@@ -123,13 +123,14 @@ function draw(w,h,p,t,mx=0,my=0,proof=false,playing=false,still=false){
    const x=tall?pad:pad+.016*w;
    const y=tall?h*.71:h*.502;
    const fs=tall?Math.min(w*.124,h*.067):Math.min(w*.079,h*.165);
-   const body=tall?clamp(12,21,Math.min(w*.045,h*.022)):clamp(compact?12:15,27,Math.min(w*.0166,h*.036));
-   const mono=compact?10:clamp(11,14,w*.0098);
+   const body=tall?clamp(14,21,Math.min(w*.047,h*.025)):clamp(compact?12:15,27,Math.min(w*.0166,h*.036));
+   const mono=compact?11:clamp(12,14,w*.0098);
    text(x,y-fs*1.055,mono,0,.028,'left',lime,process,'0'+(index+1)+'   /   04');
    for(let i=0;i<4;i++){
      const l=[0,.305,.49,.694][i],r=[.305,.49,.694,1][i];
-     const alpha=process*ease(l,l+.02,p)*(1-ease(r-.02,r,p));
-     const dy=(1-ease(l-.012,l+.043,p)-ease(r-.04,r+.01,p))*fs*.49;
+     // Scroll can stop on the exact boundary. Always leave the active copy readable.
+     const alpha=process*(i===index?.78+.22*ease(l,l+.023,p)*(1-ease(r-.023,r,p)):0);
+     const dy=(1-ease(l,l+.026,p)-ease(r-.026,r,p))*fs*.106;
      if(alpha<.001)continue;
      add('S');add('C',0,y-fs*.9,w,fs*1.135);
      text(x-.047*fs,y+dy,fs,550,-.066,'left',paper,alpha,steps[i].name+'.');
@@ -148,12 +149,13 @@ function draw(w,h,p,t,mx=0,my=0,proof=false,playing=false,still=false){
  }
  const flash=ease(.902,1,p);
  if(flash>0){glow(shipX,h*.47,1.26*Math.max(w,h),'c3ff71',.4*flash);add('R',0,0,w,h,0,paper,flash)}
- const titleSize=compact?clamp(12,17,.0215*w):ph?clamp(15,20,.046*w):clamp(17,44,.0215*w);
+ const titleSize=compact?clamp(12,17,.0215*w):ph?clamp(16,21,.049*w):clamp(17,44,.0215*w);
  const bottom=compact?18:clamp(26,79,.061*h);
  const ctaR=ph?23:compact?24:clamp(28,48,.027*w);
  const by=h-bottom-ctaR;
  if(intro>.001){
-   let leftY=h-bottom-titleSize*1.196;
+   const actions=tall&&ph&&h>500;
+   let leftY=h-(actions?Math.min(46,Math.max(22,.045*h))+68:bottom)-titleSize*1.196;
    text(pad,leftY,titleSize,550,-.039,'left',paper,intro,'Webbdesign och utveckling');
    text(pad,leftY+titleSize*1.092,titleSize,550,-.039,'left',silver,intro,'från Göteborg.');
  }
@@ -491,8 +493,11 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
  const stage=find('.stage'),flight=find('.flight'),canvas=find('#space'),play=find('.play'),down=find('.down'),stepNav=find('.step-nav');
  const steps=Array.from(stepNav.querySelectorAll('button')),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const {draw,photo,stops,ease,unit}=window.kodOrbit;
+ const coarse=matchMedia('(pointer: coarse)'),fine=matchMedia('(pointer: fine)');
+ const handheld=()=>coarse.matches||(!fine.matches&&window.innerWidth<800);
  let running=false,resume=false,since=0,duration=17000,from=0;
  function setMenu(v) {
+   if(mast.classList.contains('open')===v)return;
    menu.setAttribute('aria-expanded',String(v));
    menu.setAttribute('aria-label',v?'Stäng meny':'Öppna meny');
    mast.classList.toggle('open',v);
@@ -503,8 +508,13 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
    setMenu(open);
    if(open&&e.detail===0)nav.querySelector('a').focus({preventScroll:true});
  });
- document.addEventListener('click',e=>{if(!menu.contains(e.target))setMenu(false)});
+ document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))setMenu(false)});
  mast.addEventListener('focusout',e=>{if(e.relatedTarget&&!mast.contains(e.relatedTarget))setMenu(false)});
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&mast.classList.contains('open')){
+     setMenu(false);menu.focus({preventScroll:true});
+   }
+ });
  const ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx||!window.requestAnimationFrame)return;
  const cache=new Map(),preloads=new Map(),backoff=new Map();
@@ -512,6 +522,7 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
  const urls=window.kodAsset||(v=>v),sky='assets/horizon.webp',fire='assets/ion.webp';
  const dpr=()=>Math.min(window.devicePixelRatio||1,2,Math.sqrt(2950000/(w*h)));
  let w,h,scale,travel,origin,offsetX=0,offsetY=0,mx=0,my=0,visible=true,ready=false,aim=0,pos=0,prev=0,id=0;
+ let masked=false,fullUntil=0,pendingJump=null;
  const hero=photo(0);
  function add(path,priority=false){
    if(cache.has(path))return Promise.resolve(cache.get(path));
@@ -524,7 +535,7 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
        try{await img.decode()}catch{}
        if(!img.naturalWidth)return img.onerror();
        cache.set(path,img);preloads.delete(path);
-       resolve(img);requestDraw();
+       resolve(img);requestDraw(true);
      };
      img.onerror=()=>{preloads.delete(path);backoff.set(path,performance.now()+8000);resolve(null)};
      img.src=urls(path);
@@ -629,13 +640,12 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
      step=state.index;steps[step].setAttribute('aria-current','step');
    }
  }
- // Integrate each native scroll delta over 100ms. Neighbouring coarse wheel
- // events now overlap, while trackpad and touch input still scroll the page natively.
+ // Overlap coarse wheel ticks, but keep direct touch input close to the finger.
  const impulses=[];
  function follow(now){
    let target=aim,start=0;
    for(const event of impulses){
-     const u=(now-event.at)/100;
+     const u=(now-event.at)/event.span;
      if(u>=1){start++;continue}
      target-=event.delta*(1-Math.max(0,u));
    }
@@ -656,15 +666,23 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
    if(canvas.height!==bh)canvas.height=bh;
    assembly.resize(scale*Math.min(h*.147,w*.21));
    impulses.length=0;pos=aim=unit((scrollY-origin)/travel);
-   requestDraw();
+   requestDraw(true);
  }
- function requestDraw(){
-   if(id||!visible||!ready||document.hidden)return;
+ const canPaint=()=>visible&&ready&&!masked&&!document.hidden;
+ function requestDraw(refresh=false){
+   if(refresh)fullUntil=performance.now()+180;
+   if(id||!canPaint())return;
    id=requestAnimationFrame(loop);
  }
  function loop(now){
    id=0;
-   if(!visible||!ready||document.hidden)return;
+   if(!canPaint())return;
+   // Keep the full refresh rate through settling and the 130ms texture blend.
+   // Idle stars and rocket drift need only 30 paints/s on a phone.
+   if(running||impulses.length||pos!==aim)fullUntil=now+180;
+   if(now>fullUntil&&now-prev<1000/30-1&&handheld()){
+     requestDraw();return;
+   }
    const dt=Math.max(.001,Math.min(.08,(now-prev)/1000));
    prev=now;
    if(running){
@@ -703,6 +721,7 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
  });
  const jump=(node,progress)=>{
    stopPlay();
+   if(!ready&&!reduce.matches)pendingJump=node;
    if(progress===0||progress===undefined){
      node.scrollIntoView({behavior:reduce.matches?'instant':'smooth',block:'start'});
    }else{
@@ -726,22 +745,20 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
      const next=unit((scrollY-origin)/travel);
      if(next!==aim){
        const at=performance.now(),delta=next-aim;
-       if(!visible||document.hidden){impulses.length=0;pos=next}
-       else impulses.push({at,delta});
+       if(!canPaint()){impulses.length=0;pos=next}
+       else impulses.push({at,delta,span:handheld()?1000/30:100});
        aim=next;
      }
    }
-   if(mast.classList.contains('open'))setMenu(false);
    requestDraw();
  },{passive:true});
  for(const type of ['wheel','touchstart','pointerdown'])window.addEventListener(type,e=>{
+   pendingJump=null;
+   if(mast.classList.contains('open')&&!mast.contains(e.target))setMenu(false);
    if(type==='wheel'||!play.contains(e.target))stopPlay();
  },{passive:true});
  document.addEventListener('keydown',e=>{
-   if(e.key==='Escape'){
-     if(mast.classList.contains('open')){setMenu(false);menu.focus()}
-     stopPlay();
-   }
+   if(e.key==='Escape')stopPlay();
    if(e.key==='Tab'&&running)stopPlay();
    if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!play.contains(e.target))stopPlay();
  });
@@ -750,10 +767,24 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
    offsetX=unit(e.clientX/w)*2-1;offsetY=unit(e.clientY/h)*2-1;
  });
  stage.addEventListener('pointerleave',()=>{offsetX=offsetY=0});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay(true);else requestDraw()});
- window.addEventListener('resize',()=>{if(ready)measure();setMenu(false)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay(true);else requestDraw(true)});
+ window.addEventListener('resize',()=>{
+   if(ready)measure();
+   // Mobile browser chrome can resize while opening the menu.
+   if(mast.classList.contains('open')&&menu.offsetWidth===0)setMenu(false);
+ });
+ if('MutationObserver' in window){
+   const dialogs=Array.from(document.querySelectorAll('dialog'));
+   const sync=()=>{
+     masked=dialogs.some(dialog=>dialog.open);
+     if(masked)stopPlay(true);else requestDraw(true);
+   };
+   const observer=new MutationObserver(sync);
+   for(const dialog of dialogs)observer.observe(dialog,{attributeFilter:['open']});
+   sync();
+ }
  if('IntersectionObserver'in window)new IntersectionObserver(([entry])=>{
-   visible=entry.isIntersecting;if(visible)requestDraw();
+   visible=entry.isIntersecting;if(visible)requestDraw(true);
  }).observe(stage);
  function start(){
    if(reduce.matches){
@@ -766,14 +797,17 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
    assembly.warm(0,0);
    initial.then(([ship])=>{
      if(!ship||reduce.matches)return;
-     const anchor=location.hash.slice(1),target=document.getElementById(anchor);
-     const initialTarget=target&&Math.abs(target.getBoundingClientRect().top)<8;
-     const after=flight.getBoundingClientRect().bottom<=0,oldBottom=flight.getBoundingClientRect().bottom;
+     const anchor=location.hash.slice(1),target=anchor&&document.getElementById(anchor);
+     // Preserve the actual gallery edge, including its negative overlap with the
+     // flight. A fragment or an early tap may arrive before the first decode.
+     const gallery=find('#projekt'),oldTop=gallery.getBoundingClientRect().top;
+     const initialTarget=target&&(pendingJump===target||scrollY===0||Math.abs(target.getBoundingClientRect().top)<8);
+     pendingJump=null;
      ready=true;flight.classList.add('active-flight');measure(true);
      if(initialTarget)window.scrollTo(0,anchor==='process'?origin+travel*stops[0]:scrollY+target.getBoundingClientRect().top);
-     else if(after)window.scrollBy(0,flight.getBoundingClientRect().bottom-oldBottom);
+     else if(oldTop<=0)window.scrollTo(0,scrollY+gallery.getBoundingClientRect().top-oldTop);
      pos=aim=unit((scrollY-origin)/travel);
-     measurements.clear();show(performance.now()/1000);
+     measurements.clear();if(canPaint())show(performance.now()/1000);
    });
  }
  reduce.addEventListener('change',start);start();
@@ -1124,8 +1158,8 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
    }
    function labels(w,h,p,point){
      const pad=w*.043;
-     const fs=compact?Math.max(11,Math.min(w*.0375,h*.036)):Math.max(11,Math.min(w*.024,h*.041));
-     const note=compact?Math.max(9,w*.029):Math.max(9,Math.min(w*.014,h*.026));
+     const fs=compact?Math.max(13,Math.min(w*.041,h*.038)):Math.max(11,Math.min(w*.024,h*.041));
+     const note=compact?Math.max(11,w*.031):Math.max(9,Math.min(w*.014,h*.026));
      const short=h<315||compact&&w<335;
      const annotation=(i,at,right,main,sub)=>{
        const alpha=ease(.69+i*.036,.882+i*.036,p);if(!alpha)return;
@@ -1165,7 +1199,7 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
    function stop(){
      run=null;
      play.removeAttribute('data-playing');
-     play.setAttribute('aria-label',position>=.995?'Sätt ihop lampan':'Spela animationen');
+     play.setAttribute('aria-label',position>=.995?'Spela baklänges':'Spela animationen');
    }
    function manual(v){
      interaction=true;position=clamp(v);stop();sync();schedule();
@@ -1238,23 +1272,33 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
 /* projects.js */
 window.kodProjects=[
   {
+    "key": "villa",
+    "name": "Villa Vintage",
+    "type": "Butikswebb",
+    "concept": false,
+    "do": "Dra i prislappen",
+    "title": "Vad är din garderob värd?",
+    "body": "Den som vill sälja ett plagg på Villa Vintage kan själv testa olika priser. Dra i reglaget och se din andel direkt på prislappen.",
+    "feature": "Jag gillar hur Villa Vintage visar vad man kan få för ett plagg. Hur kan våra kunder få lika tydliga svar direkt på vår sida?"
+  },
+  {
     "key": "dk",
     "name": "Drönarkompaniet",
     "type": "Företagswebb",
     "concept": false,
     "do": "Se tre uppdrag från luften",
     "title": "Vad kan en drönare göra för dig?",
-    "body": "En arrangör på Ullevi och en skogsägare söker helt olika svar. Med en kort film för varje tjänst kan båda hitta rätt innan de ber om en offert.",
+    "body": "En arrangör på Ullevi och en skogsägare har olika frågor. Tre korta filmer hjälper dem att välja rätt tjänst inför en offert.",
     "feature": "Jag gillar hur Drönarkompaniet visar sina tjänster med film. Hur skulle vi kunna göra något liknande för vårt företag?"
   },
   {
     "key": "glod",
     "name": "Veke – Glöd",
-    "type": "Produktdesign",
+    "type": "Produktvisning",
     "concept": true,
     "do": "Plocka isär lampan",
     "title": "Vad finns under glaset?",
-    "body": "En bild visar hur lampan ser ut. När kunden själv drar isär den blir det också tydligt hur glas, porslin och mässing sitter ihop. Ett sätt att visa vad som motiverar priset.",
+    "body": "Dra isär lampan och se hur glas, porslin och mässing sitter ihop. Kunden kan granska hantverket redan före köpet.",
     "feature": "Jag vill visa vår produkt i rörelse, ungefär som lampan i Glöd. Hur kan vi göra det?"
   },
   {
@@ -1301,6 +1345,116 @@ window.kodProjects=[
     "sample": 2
   }
 ];
+
+;
+/* villa.js */
+(() => {
+  'use strict';
+  const mounts = new WeakMap();
+  const money = new Intl.NumberFormat('sv-SE', {maximumFractionDigits:0});
+  const price = n => money.format(n) + ' kr';
+  const clamp = (lo, hi, n) => Math.max(lo, Math.min(hi, n));
+  function mount(container) {
+    mounts.get(container)?.();
+    const find = selector => container.querySelector(selector);
+    const tag = find('.kv-ticket'), range = find('.kv-tools input');
+    const sale = find('.kv-sale'), share = find('.kv-share');
+    const hero = find('.kv-intro'), panel = find('.kv-calc');
+    const mask = find('.kv-reveal'), cutout = find('.kv-reveal g');
+    const controls = [...container.querySelectorAll('[data-vv]')];
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const cleanup = [];
+    function bind(el, type, cb) {
+      el.addEventListener(type, cb);
+      cleanup.push(() => el.removeEventListener(type, cb));
+    }
+
+    // The price and its illustrative 40% share are always immediately accurate.
+    // Only the angle is animated. An analytic damped pendulum keeps its rhythm at 60/120 Hz.
+    let previous = 4000, angle = 0, speed = 0, last = 0, swing = 0, zoom = 0;
+    function resetTag() {
+      if (swing) cancelAnimationFrame(swing);
+      swing = angle = speed = last = 0;
+      tag.style.transform = '';
+    }
+    function tick(now) {
+      const dt = last ? Math.max(0, (now - last) / 1000) : .008;
+      last = now;
+      const loss = 3.9, w = 12.2, damp = Math.exp(-loss * dt);
+      const c = Math.cos(w * dt), s = Math.sin(w * dt);
+      const k = (speed + loss * angle) / w;
+      const next = damp * (angle * c + k * s);
+      speed = damp * w * (k * c - angle * s) - loss * next;
+      angle = clamp(-8, 8, next);
+      if (angle !== next) speed = 0;
+      if (motion.matches || Math.abs(angle) + Math.abs(speed) * .08 < .04) {
+        resetTag();
+        return;
+      }
+      tag.style.transform = 'rotate(' + angle.toFixed(3) + 'deg)';
+      swing = requestAnimationFrame(tick);
+    }
+    function update() {
+      const n = Number(range.value), paid = price(Math.round(n * .4)), total = price(n);
+      sale.textContent = total;
+      share.textContent = paid;
+      range.setAttribute('aria-valuetext', total + '. Du får ' + paid + '.');
+      range.style.setProperty('--kv-fill', ((n - 500) / 19500 * 100).toFixed(3) + '%');
+      if (n !== previous && !motion.matches) {
+        speed = clamp(-95, 95, speed + Math.sign(n - previous) * Math.min(63, Math.sqrt(Math.abs(n - previous)) * 1.65));
+        if (!swing) swing = requestAnimationFrame(tick);
+      }
+      previous = n;
+    }
+
+    // Recreate the store's entrance through the negative space around its own VV mark.
+    function stopIntro() {
+      if (zoom) cancelAnimationFrame(zoom);
+      mask.style.visibility = 'hidden';
+      zoom = 0;
+    }
+    function intro() {
+      if (motion.matches) return;
+      const start = performance.now();
+      function draw(now) {
+        const t = clamp(0, 1, (now - start - 275) / 1200);
+        if (t >= 1 || motion.matches) { stopIntro(); return; }
+        const u = t * t * (3 - 2 * t);
+        const scale = .32 * Math.pow(98, u);
+        cutout.setAttribute('transform','translate(' + (506.4 - u * 6.4) + ' ' + (513.76 - u * 13.76) + ') scale(' + scale + ') translate(-414 -476)');
+        mask.style.visibility = 'visible';
+        zoom = requestAnimationFrame(draw);
+      }
+      draw(start);
+    }
+    function select(which) {
+      const playing = which === 'intro';
+      stopIntro();
+      resetTag();
+      controls.forEach(btn => btn.setAttribute('aria-pressed', String(btn.getAttribute('data-vv') === which)));
+      panel.style.visibility = playing ? 'hidden' : '';
+      panel.setAttribute('aria-hidden', String(playing));
+      range.disabled = playing;
+      hero.hidden = !playing;
+      if (playing) intro();
+    }
+    controls.forEach(btn => bind(btn, 'click', () => select(btn.getAttribute('data-vv'))));
+    bind(find('.kv-sell'), 'click', () => { select('tag'); range.focus({preventScroll:true}); });
+    bind(range, 'input', update);
+    range.value = '4000';
+    update();
+    select('tag');
+    function unmount() {
+      stopIntro();
+      resetTag();
+      cleanup.forEach(off => off());
+      mounts.delete(container);
+    }
+    mounts.set(container, unmount);
+    return unmount;
+  }
+  window.kodVilla = {mount};
+})();
 
 ;
 /* work.js */
@@ -1368,13 +1522,14 @@ window.kodProjects=[
    window.kodTry(-1);
    fx?.cancel();
  }
- function display(i){
+ function display(i,direction=0){
    stop();
    index=(i+entries.length)%entries.length;
    const item=entries[index],scene=item.sample===undefined?item.key:'try';
    const active=get('[data-scene="'+scene+'"]');
    all('[data-scene]').forEach(node=>node.hidden=node!==active);
    view.dataset.current=item.key;
+   get('.kw-counter').textContent=String(index+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');
    get('#kw-name').textContent=item.name;
    get('#kw-kind').textContent=item.type+(item.concept?' · Designkoncept':' · Projekt');
    get('#kw-story').textContent=item.title;
@@ -1383,6 +1538,7 @@ window.kodProjects=[
    brief.dataset.idea=item.feature;
    if(!view.open)view.showModal();
    view.scrollTop=0;
+   if(scene==='villa')cleanup=window.kodVilla.mount(active);
    if(scene==='glod')cleanup=window.kodLamp.mount(active);
    if(scene==='dk')changeFilm('sakerhet',false);
    if(scene==='strom')fabric('cognac');
@@ -1393,18 +1549,44 @@ window.kodProjects=[
      get('.kw-banner').replaceChildren(img);
      window.kodTry(item.sample);
    }
-   if(!reduce.matches&&stage.animate)fx=stage.animate([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.22,1,.32,1)'});
+   if(!reduce.matches&&stage.animate)fx=stage.animate([{opacity:.3,transform:direction?'translateX('+direction*22+'px)':'translateY(8px)'},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.22,1,.32,1)'});
  }
  all('.kw-enter').forEach((el,i)=>el.addEventListener('click',()=>{
    trigger=el;resetTeaser();display(i);
  }));
- get('.kw-next').addEventListener('click',()=>{display(index+1);get('#kw-name').focus({preventScroll:true})});
+ function stepBy(delta){
+   display(index+delta,delta);
+   get('#kw-name').focus({preventScroll:true});
+ }
+ get('.kw-next').addEventListener('click',()=>stepBy(1));
+ get('.kw-prev').addEventListener('click',()=>stepBy(-1));
+ // The user can turn the page from the image or text. The lamp, sliders,
+ // dialog controls and phone's screen edges keep their own native gestures.
+ let swipe;
+ view.addEventListener('touchstart',event=>{
+   swipe=null;
+   if(event.touches.length!==1||event.target.closest('button,a,input,label,textarea,select,canvas,.kv-tools,.kgl,.kw-bar,[role=slider]'))return;
+   const t=event.touches[0];
+   if(t.clientX<28||t.clientX>innerWidth-28)return;
+   swipe={x:t.clientX,y:t.clientY,scroll:view.scrollTop};
+ },{passive:true});
+ view.addEventListener('touchmove',event=>{
+   if(swipe&&(event.touches.length!==1||Math.abs(event.touches[0].clientY-swipe.y)>40))swipe=null;
+ },{passive:true});
+ view.addEventListener('touchcancel',()=>{swipe=null},{passive:true});
+ view.addEventListener('touchend',event=>{
+   if(!swipe||event.touches.length||!view.open)return;
+   const start=swipe,t=event.changedTouches[0];swipe=null;
+   if(!t||Math.abs(start.scroll-view.scrollTop)>8)return;
+   const dx=t.clientX-start.x,dy=t.clientY-start.y;
+   if(Math.abs(dx)>Math.max(58,Math.abs(dy)*1.8))stepBy(dx<0?1:-1);
+ },{passive:true});
  close.addEventListener('click',()=>view.close());
  view.addEventListener('click',e=>{if(e.target===view)view.close()});
  view.addEventListener('close',()=>{if(!view.open)stop()});
  view.addEventListener('keydown',e=>{
    if(e.target.closest('input,select,textarea,[role=slider]')||e.metaKey||e.altKey||e.ctrlKey)return;
-   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();display(index+(e.key==='ArrowRight'?1:-1));close.focus({preventScroll:true})}
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();stepBy(e.key==='ArrowRight'?1:-1)}
  });
  brief.addEventListener('click',()=>{view.close();trigger?.focus({preventScroll:true})});
 })();

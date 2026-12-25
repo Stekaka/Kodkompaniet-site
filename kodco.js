@@ -97,7 +97,7 @@ function draw(w,h,p,t,mx=0,my=0,proof=false,playing=false,still=false){
  add('S');add('T',shipX,shipY);add('A',angle);
  // Exhaust is in the motor's coordinate system for the whole rotation.
  const nozzle=(1.535+1.55*engine)*size;
- const jet=size*(2.43+.097*Math.sin(25*t)+1.62*zoom)*burn*(tall&&p>.71?.224+.776*launch:1);
+ const jet=size*(2.43+.097*Math.sin(25*t)+1.62*zoom)*burn*(tall&&ph&&p<.14?clamp(.65,1,(h/w-1.10)*.84):1)*(tall&&p>.71?.224+.776*launch:1);
  if(burn>.004){
    glow(0,nozzle+size*.06,size*1.11,'75ff54',burn*.36);
    img('assets/ion.webp',-.81*size,nozzle-.053*size,1.62*size,jet,burn);
@@ -656,11 +656,14 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
    const width=stage.clientWidth,height=stage.clientHeight;
    if(!width||!height)return;
    const resized=width!==w||height!==h;
+   const rotated=!force&&w&&Math.abs(width-w)>60&&(width>height)!==(w>h);
+   const chapter=rotated&&!running&&aim>0&&aim<.99?aim:null;
    w=width;h=height;
    const density=dpr(),span=Math.max(flight.offsetHeight-h,1);
    const top=flight.getBoundingClientRect().top+scrollY;
    if(!force&&!resized&&scale===density&&travel===span&&Math.abs(top-origin)<.5)return;
    scale=density;travel=span;origin=top;
+   if(chapter!==null)window.scrollTo(0,origin+travel*chapter);
    const bw=Math.ceil(w*scale),bh=Math.ceil(h*scale);
    if(canvas.width!==bw)canvas.width=bw;
    if(canvas.height!==bh)canvas.height=bh;
@@ -1302,15 +1305,26 @@ window.kodProjects=[
     "feature": "Jag vill visa vår produkt i rörelse, ungefär som lampan i Glöd. Hur kan vi göra det?"
   },
   {
-    "key": "spurt",
-    "name": "SPURT",
-    "type": "E-handel",
-    "concept": true,
-    "do": "Prova butiken",
-    "title": "Från första blick till rätt storlek.",
-    "body": "Här får löparskon hela scenen. Kunden väljer storlek, lägger ett par i varukorgen och kan justera antalet utan att lämna produkten.",
-    "feature": "Jag gillar hur enkelt det är att välja storlek och handla i SPURT. Jag vill prata om en liknande butik.",
-    "sample": 0
+    "key": "city",
+    "name": "Pixel City",
+    "type": "Spelprototyp",
+    "concept": false,
+    "do": "Se en körning i spelet",
+    "title": "Från skymning till natt.",
+    "body": "Följ bilen genom en stad byggd i 3D med pixelgrafik. Dra i tidslinjen och se hur strålkastare och gatljus tar över när solen går ner.",
+    "feature": "Jag har en spelidé och gillar stilen i Pixel City. Kan vi prata om hur en första spelbar version skulle kunna se ut?",
+    "topic": "Spel"
+  },
+  {
+    "key": "hunt",
+    "name": "Jaktappen",
+    "type": "Mobilapp",
+    "concept": false,
+    "do": "Prova kartan",
+    "title": "Var ska vi samlas?",
+    "body": "Jaktlaget kan samla mötesplatser, pass och torn på en karta. Tryck på en markör för att se platsens namn och en kort beskrivning. Kartan här är fiktiv.",
+    "feature": "Jag vill bygga en app där man kan välja platser på en karta, som i Jaktappen.",
+    "topic": "App"
   },
   {
     "key": "strom",
@@ -1321,6 +1335,17 @@ window.kodProjects=[
     "title": "Vilken hade du valt?",
     "body": "Först ser du båten i sitt rätta element. Sedan kan du jämföra två klädslar i samma ljus och vinkel. Kunden får en tydligare bild av sitt val inför en provtur.",
     "feature": "Jag vill låta kunderna jämföra olika utföranden direkt på vår sida, som i Ström 28."
+  },
+  {
+    "key": "spurt",
+    "name": "SPURT",
+    "type": "E-handel",
+    "concept": true,
+    "do": "Prova butiken",
+    "title": "Från första blick till rätt storlek.",
+    "body": "Här får löparskon hela scenen. Kunden väljer storlek, lägger ett par i varukorgen och kan justera antalet utan att lämna produkten.",
+    "feature": "Jag gillar hur enkelt det är att välja storlek och handla i SPURT. Jag vill prata om en liknande butik.",
+    "sample": 0
   },
   {
     "key": "hall",
@@ -1457,6 +1482,105 @@ window.kodProjects=[
 })();
 
 ;
+/* city.js */
+(() => {
+ 'use strict';
+ // The project contains one 12 s silent gameplay excerpt. Never start a request from the grid.
+ function mount(container){
+   const get=s=>container.querySelector(s),film=get('video'),play=get('.kpc-toggle');
+   const scrub=get('input'),panel=get('.kpc-panel'),fallback=get('.kpc-fallback'),clock=get('.kpc-counter span');
+   const controller=new AbortController();
+   const on=(target,type,listener)=>target.addEventListener(type,listener,{signal:controller.signal});
+   const asset=p=>window.kodAsset?.(p)||p;
+   let seekFrame=0,lastPosition=-1,requestedTime=null;
+   const update=value=>{
+     const tenths=Math.max(0,Math.min(120,Math.round(value*10)));
+     if(tenths===lastPosition)return;
+     lastPosition=tenths;
+     scrub.value=String(tenths);
+     scrub.setAttribute('aria-valuetext',String(tenths/10).replace('.',',')+' av 12 sekunder');
+     scrub.style.setProperty('--fill',tenths/1.2+'%');
+     clock.textContent='0:'+String(Math.floor(tenths/10)).padStart(2,'0');
+   };
+   const showState=()=>{
+     const playing=!film.paused&&!film.ended;
+     play.toggleAttribute('data-playing',playing);
+     play.setAttribute('aria-label',playing?'Pausa klippet':film.ended?'Spela från början':'Spela klippet');
+   };
+   const start=()=>{
+     if(film.ended||film.currentTime>=11.95)film.currentTime=0;
+     film.play().catch(()=>{if(!controller.signal.aborted)showState()});
+   };
+   const seek=()=>{
+     seekFrame=0;
+     if(requestedTime===null||film.readyState<1)return;
+     // Keep the last frame visible on browsers that clear video at duration.
+     film.currentTime=Math.min(requestedTime,film.duration-1/48);
+     requestedTime=null;
+   };
+   on(play,'click',()=>film.paused||film.ended?start():film.pause());
+   on(scrub,'input',()=>{
+     film.pause();
+     requestedTime=Number(scrub.value)/10;
+     update(requestedTime);
+     if(!seekFrame)seekFrame=requestAnimationFrame(seek);
+   });
+   on(film,'loadedmetadata',()=>{if(!seekFrame)seek()});
+   on(film,'timeupdate',()=>{if(requestedTime===null&&!film.seeking)update(film.currentTime)});
+   on(film,'seeked',()=>{if(requestedTime===null)update(film.currentTime)});
+   on(film,'ended',()=>{update(12);showState()});
+   on(film,'play',showState);
+   on(film,'pause',showState);
+   on(film,'error',()=>{panel.hidden=true;fallback.hidden=false});
+   on(document,'visibilitychange',()=>{if(document.hidden)film.pause()});
+   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+   on(reduce,'change',()=>{if(reduce.matches)film.pause()});
+   film.muted=true;
+   film.poster=document.querySelector('.kpc-cover img')?.src||asset('assets/city/dusk.webp');
+   film.preload='metadata';
+   film.src=asset('assets/city/drive.mp4');
+   panel.hidden=false;fallback.hidden=true;
+   update(0);showState();
+   if(!reduce.matches&&!navigator.connection?.saveData)start();
+   return ()=>{
+     controller.abort();cancelAnimationFrame(seekFrame);
+     film.pause();film.removeAttribute('src');film.removeAttribute('poster');film.preload='none';film.load();
+   };
+ }
+ window.kodCity={mount};
+})();
+
+;
+/* hunt.js */
+(() => {
+ 'use strict';
+ // Fictional place names and landmarks. The illustration never requests a user's position.
+ const descriptions=[
+   ['Sjöängens gård','Vi samlas på gårdsplanen vid de röda husen.'],
+   ['Bäckkröken','Passet ligger vid stigen söder om bäcken.'],
+   ['Södra udden','Från tornet syns båda sidor av Rävfjärden.']
+ ];
+ function mount(container){
+   const root=container.querySelector('.kh-app');
+   const pins=[...root.querySelectorAll('button.kh-dot')];
+   const status=root.querySelector('.kh-description');
+   const ctl=new AbortController();
+   function select(i){
+     if(root.dataset.site===String(i))return;
+     pins.forEach((pin,index)=>pin.setAttribute('aria-pressed',String(i===index)));
+     const [title,detail]=descriptions[i];
+     status.querySelector('strong').textContent=title;
+     status.querySelector('span').textContent=detail;
+     root.dataset.site=String(i);
+   }
+   pins.forEach((pin,i)=>pin.addEventListener('click',()=>select(i),{signal:ctl.signal}));
+   select(0);
+   return ()=>ctl.abort();
+ }
+ window.kodHunt={mount};
+})();
+
+;
 /* work.js */
 (() => {
  'use strict';
@@ -1531,13 +1655,16 @@ window.kodProjects=[
    view.dataset.current=item.key;
    get('.kw-counter').textContent=String(index+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');
    get('#kw-name').textContent=item.name;
-   get('#kw-kind').textContent=item.type+(item.concept?' · Designkoncept':' · Projekt');
+   get('#kw-kind').textContent=item.type+(item.concept?' · Designkoncept':scene==='city'?' · Spelklipp':scene==='hunt'?' · Kartdemo':' · Projekt');
    get('#kw-story').textContent=item.title;
    get('.kw-bodycopy').textContent=item.body;
+   brief.dataset.brief=item.topic||'Rådgivning';
    brief.dataset.project=item.name;
    brief.dataset.idea=item.feature;
    if(!view.open)view.showModal();
    view.scrollTop=0;
+   if(scene==='city')cleanup=window.kodCity.mount(active);
+   if(scene==='hunt')cleanup=window.kodHunt.mount(active);
    if(scene==='villa')cleanup=window.kodVilla.mount(active);
    if(scene==='glod')cleanup=window.kodLamp.mount(active);
    if(scene==='dk')changeFilm('sakerhet',false);
@@ -1554,6 +1681,23 @@ window.kodProjects=[
  all('.kw-enter').forEach((el,i)=>el.addEventListener('click',()=>{
    trigger=el;resetTeaser();display(i);
  }));
+ const more=get('.kw-more'),compact=matchMedia('(max-width:710px)');
+ if(more&&compact.addEventListener){
+   const later=all('.kw-card').slice(6);
+   let expanded=false;
+   const update=()=>{
+     const fold=compact.matches&&!expanded;
+     for(const tile of later)tile.hidden=fold;
+     more.hidden=!fold;
+   };
+   more.addEventListener('click',()=>{
+     expanded=true;update();
+     const first=later[0].querySelector('button');
+     first.focus({preventScroll:true});
+     first.scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'});
+   });
+   compact.addEventListener('change',update);update();
+ }
  function stepBy(delta){
    display(index+delta,delta);
    get('#kw-name').focus({preventScroll:true});
@@ -1625,8 +1769,8 @@ window.kodProjects=[
   const close = dialog.querySelector('.kc-close');
   const source=dialog.querySelector('.kc-source');
   let context=null;
-  function reference(project,idea){
-    context=project?{name:project,idea}:null;
+  function reference(project,idea,topic){
+    context=project?{name:project,idea,topic}:null;
     source.hidden=!context;
     source.querySelector('span').textContent=context?'Inspiration · '+context.name:'';
   }
@@ -1636,7 +1780,9 @@ window.kodProjects=[
   let sent = false;
   let sending = false;
   const starter = {
-    'Rådgivning': 'Jag vill gärna boka ett första samtal om en webbplats.',
+    'Rådgivning': 'Jag vill gärna boka ett första samtal om min idé.',
+    'App': 'Jag vill prata om en app och hur vi kan testa idén.',
+    'Spel': 'Jag vill prata om en spelidé och hur vi kan ta fram en prototyp.',
     'Mallbaserad': 'Jag vill veta mer om en mallbaserad webbplats.',
     'Flexpaket': 'Jag vill veta mer om ert Flexpaket.',
     'Skräddarsydd': 'Jag vill veta mer om en skräddarsydd webbplats.'
@@ -1653,7 +1799,7 @@ window.kodProjects=[
 
   function updateDraft() {
     const topic = topicOptions.find(option => option.checked).value;
-    const project = [context && topic==='Rådgivning'?null:starter[topic],context?.idea,message.value.trim()].filter(Boolean).join('\n\n');
+    const project = [context && (topic==='Rådgivning'||topic===context.topic)?null:starter[topic],context?.idea,message.value.trim()].filter(Boolean).join('\n\n');
     const text = ['Hej Kod&Co!', project, fullName.value.trim(), email.value.trim()]
       .filter(Boolean).join('\n\n').replace(/\r?\n/g, '\r\n');
     const query = new URLSearchParams({ subject: 'Projektförfrågan – ' + topic + (context?' · '+context.name:''), body: text });
@@ -1675,9 +1821,9 @@ window.kodProjects=[
       form.hidden = false;
     }
     if (!sending) {
-      reference(trigger.dataset.project,trigger.dataset.idea);
+      reference(trigger.dataset.project,trigger.dataset.idea,trigger.dataset.brief);
       const match = topicOptions.find(option => option.value === trigger.dataset.brief);
-      if (match) match.checked = true;
+      if (match) topicOptions.forEach(option => { option.checked = option === match; });
       updateDraft();
     }
     dialog.showModal();

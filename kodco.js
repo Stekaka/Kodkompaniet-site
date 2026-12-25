@@ -923,87 +923,502 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
 })();
 
 ;
+/* lamp.js */
+/* Veke — Glöd. The original v3 pendant, rendered in the portfolio without
+   navigation, audio, analytics, purchase controls or a scroll interceptor. */
+(() => {
+ 'use strict';
+ const clamp=x=>Math.min(1,Math.max(0,x));
+ const ease=(a,b,x)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)};
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ const asset=name=>{
+   const path='assets/lamp/'+name;
+   return typeof window.kodAsset==='function'?window.kodAsset(path):path;
+ };
+ const mounts=new WeakMap();
+ function mount(container){
+   mounts.get(container)?.();
+   const el=document.createElement('div');
+   el.className='kgl';
+   el.innerHTML='<canvas aria-hidden="true"></canvas>'+
+     '<span class="kgl-brand">Veke</span><span class="kgl-model">Glöd 38</span>'+
+     '<div class="kgl-controls" role="group" aria-label="Utforska lampans konstruktion">'+
+       '<button type="button" class="kgl-play" aria-label="Spela animationen">'+
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path data-restart d="M6.5 3.2 21 12 6.5 20.8z"/><path data-pause d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'+
+       '</button>'+
+       '<button type="button" class="kgl-go" data-end="0" aria-label="Sätt ihop lampan">Hel</button>'+
+       '<div class="kgl-track"><input type="range" min="0" max="100" step="1" value="0" aria-label="Dra isär lampan" aria-valuetext="Hopsatt"></div>'+
+       '<button type="button" class="kgl-go" data-end="1" aria-label="Visa lampans delar">Delar</button>'+
+     '</div>';
+   const cv=el.querySelector('canvas'), ctx=cv.getContext('2d',{alpha:false});
+   const play=el.querySelector('.kgl-play'),input=el.querySelector('input');
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+   const base=document.createElement('canvas'),mix=base.getContext('2d');
+   base.width=422;base.height=844;
+   const ctl=new AbortController(),signal=ctl.signal;
+   function on(target,name,handler){target.addEventListener(name,handler,{signal})}
+   let resize,visible,raf=0,dead=false;
+   const unmount=()=>{
+     if(dead)return;dead=true;cancelAnimationFrame(raf);ctl.abort();
+     resize?.disconnect();visible?.disconnect();
+     for(const pic of images.values())pic.close?.();
+     images.clear();chunks.length=0;cv.width=base.width=1;cv.height=base.height=1;
+     el.remove();mounts.delete(container);
+   };
+   const chunks=[],images=new Map(),pending=new Set(),failed=new Set();
+   container.appendChild(el);
+   mounts.set(container,unmount);
+   const fallback=()=>{
+     if(dead)return;
+     const img=new Image();
+     img.src=asset('open.webp');img.alt='Glöd i delar. Mässingskåpa, porslinssockel, LED och bärnstensglas.';
+     img.className='kgl-fallback';el.replaceChildren(img);
+   };
+   if(!ctx||!mix){fallback();return unmount}
+   const stills={};
+   let position=reduced.matches?1:0,run=null,interaction=false,drag;
+   let width=0,height=0,ratio=1,compact=false,inView=!('IntersectionObserver' in window);
+   let want=0,dir=1,prior=-1,ready=false,showStill=false;
+   function schedule(){
+     if(!dead&&!raf&&inView&&!document.hidden)raf=requestAnimationFrame(tick);
+   }
+   function fit(){
+     width=cv.clientWidth;height=cv.clientHeight;
+     if(!width||!height)return;
+     ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2300000/(width*height)));
+     compact=width/height<1.17;el.toggleAttribute('data-small',compact);
+     cv.width=Math.round(width*ratio);cv.height=Math.round(height*ratio);
+     schedule();
+   }
+   // Only the two still photographs are mandatory. The motion strip is a
+   // concatenation of the original RIFF files, keeping individual poses
+   // independently decodable without another 95 network requests.
+   function still(name){
+     return new Promise(resolve=>{
+       const image=new Image();image.decoding='async';
+       image.onload=()=>{if(!dead){stills[name]=image;schedule()}resolve(image)};
+       image.onerror=()=>resolve(null);
+       image.src=asset(name+'.webp');
+     });
+   }
+   async function decode(blob){
+     if(typeof createImageBitmap==='function'){
+       try{return await createImageBitmap(blob)}catch{}
+     }
+     return new Promise((resolve,reject)=>{
+       const reader=new FileReader(),image=new Image();
+       image.onload=()=>resolve(image);reader.onerror=image.onerror=reject;
+       reader.onload=()=>{image.src=reader.result};reader.readAsDataURL(blob);
+     });
+   }
+   async function strip(){
+     try{
+       const resp=await fetch(asset('shots.bin'),{signal});
+       if(!resp.ok)throw Error('Strip unavailable');
+       const data=await resp.arrayBuffer(),bytes=new DataView(data);
+       let offset=0;
+       for(let n=1;n<96;n++){
+         const end=offset+bytes.getUint32(offset+4,true)+8;
+         if(bytes.getUint32(offset)!==0x52494646||end>data.byteLength)throw Error('Invalid pose');
+         chunks[n]=new Uint8Array(data,offset,end-offset);
+         offset=end;
+       }
+       if(offset!==data.byteLength)throw Error('Invalid strip length');
+     }catch{chunks.length=0;showStill=true}
+   }
+   function prepare(n){
+     if(n<1||n>95||!chunks[n]||pending.has(n)||images.has(n)||failed.has(n)||pending.size>=4)return;
+     pending.add(n);
+     decode(new Blob([chunks[n]],{type:'image/webp'})).then(pic=>{
+       if(dead){pic.close?.();return}
+       images.set(n,pic);
+       if(images.size>12){
+         let farthest=-1,distance=-1;
+         for(const id of images.keys()){
+           const d=Math.abs(id-want);
+           if(d>distance){distance=d;farthest=id}
+         }
+         images.get(farthest).close?.();images.delete(farthest);
+       }
+     },()=>{failed.add(n);if(failed.size>8)showStill=true}).finally(()=>{pending.delete(n);schedule()});
+   }
+   function frame(at){
+     if(at!==want)dir=at>want?1:-1;want=at;
+     const lo=Math.floor(at),hi=Math.ceil(at);
+     if(!showStill){
+       prepare(lo);prepare(hi);
+       for(const gap of [1,2,3,-1,4,5,-2])prepare(Math.round(at)+gap*dir);
+     }
+     const get=i=>i===0?stills.cover:i===96?stills.open:images.get(i);
+     if(showStill)return at<48?stills.cover:stills.open;
+     if(lo===hi&&get(lo))return get(lo);
+     if(get(lo)&&get(hi)){
+       const t=at-lo;
+       mix.globalCompositeOperation='copy';mix.globalAlpha=1-t;mix.drawImage(get(lo),0,0,422,844);
+       mix.globalCompositeOperation='lighter';mix.globalAlpha=t;mix.drawImage(get(hi),0,0,422,844);
+       return base;
+     }
+     let best=at<48?0:96;
+     for(const id of images.keys())if(Math.abs(at-id)<Math.abs(at-best))best=id;
+     return get(best)||stills.cover||stills.open;
+   }
+   function glow(x,y,r,color,alpha,shine=false){
+     if(alpha<.001||r<.1)return;
+     const gradient=ctx.createRadialGradient(x,y,0,x,y,r);
+     gradient.addColorStop(0,'#'+color);gradient.addColorStop(1,'#'+color+'00');
+     ctx.globalAlpha=alpha;if(shine)ctx.globalCompositeOperation='screen';
+     ctx.fillStyle=gradient;ctx.fillRect(x-r,y-r,r*2,r*2);
+     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+   }
+   function paint(){
+     const w=width,h=height,p=showStill?(position>=.5?1:0):position;
+     const pic=frame(p*96);
+     if(!w||!h||!pic)return;
+     ctx.setTransform(ratio,0,0,ratio,0,0);
+     const turn=ease(.07,.87,p),dark=ease(.1,.54,p),intro=1-ease(.04,.31,p);
+     const tilt=(compact?.105:.355)*turn;
+     const c=Math.cos(tilt),s=Math.sin(tilt),u=p*96/180;
+     const pitch=.10+.395*ease(0,.375,u)-.365*ease(.365,.665,u);
+     const drop=ease(.07,.355,u),bulb=.673*ease(.167,.422,u),angle=Math.cos(pitch);
+     const focus=ease(.07,.77,p);
+     const unit=lerp(compact?Math.min(.37*w,.289*h):Math.min(.192*w,.302*h),
+       Math.min(w*.297,h*(compact?.151:.162)),focus);
+     const x=w*lerp(compact?.5:.483,.5,turn);
+     const y=h*lerp(compact?.52:.464,compact?.506:.507,ease(0,.68,p));
+     const point=(a,b)=>[x+(a*c+b*angle*s)*unit,y+(a*s-b*angle*c)*unit];
+     const [bx,by]=point(0,bulb+.021);
+     const R=Math.hypot(w,h);
+     el.toggleAttribute('data-night',dark>.53);
+     ctx.fillStyle='#efe9dc';ctx.fillRect(0,0,w,h);
+     glow(.30*w,.17*h,.7*R,'fffcee',.7*(1-dark));
+     glow(w,.82*h,w*.58,'c57738',.23*(1-dark));
+     ctx.fillStyle='#180f0a';ctx.globalAlpha=dark;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
+     glow(.58*w,.77*h,.48*R,'f4681c',.19*dark);
+     glow(bx,by,unit*2.35,'f69429',.34+.16*dark);
+     glow(bx,by,unit*1.76,'ff7907',.23*dark);
+     glow(bx,by,unit*.68,'ffa334',.45*dark,true);
+     if(stills.aura){
+       ctx.save();ctx.translate(...point(0,-.973*drop-.331));ctx.rotate(-.21+tilt*.86);
+       ctx.globalAlpha=.34-.23*dark;
+       const aw=unit*5.2,ah=unit*(1.68+.98*turn);
+       ctx.drawImage(stills.aura,-aw*.52,-ah*.42,aw,ah);ctx.restore();
+     }
+     if(intro>0){
+       const H=compact?.276*w:Math.min(w*.258,h*.484);
+       const top=h*(compact?.251:.462)-.70*H;
+       const shift=ease(.015,.34,p);
+       ctx.globalAlpha=intro;
+       for(let i=0;i<4;i++){
+         const letter=stills['title'+i];if(!letter)continue;
+         const x0=([.037,.292,.475,.735][i]+(i<2?-1:1)*shift*.51)*w;
+         ctx.drawImage(letter,x0,top+(i%2?1:-1)*shift*.205*H,w*(i===1?.235:.246),1.2*H);
+       }
+       ctx.globalAlpha=1;
+     }
+     ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.fillStyle='#17120e';
+     ctx.fillRect(-.0185*unit,-3*h,.037*unit,3*h-2.733*unit);
+     ctx.fillStyle='#726150';ctx.fillRect(.009*unit,-3*h,.0042*unit,3*h-2.733*unit);
+     ctx.drawImage(pic,-1.12*unit,-2.74*unit,2.24*unit,4.48*unit);ctx.restore();
+     glow(bx,by,.60*unit,'ff9621',.32,true);glow(bx,by,.26*unit,'ffe0a2',.46,true);
+     if(p>.69)labels(w,h,p,point);
+   }
+   function labels(w,h,p,point){
+     const pad=w*.043;
+     const fs=compact?Math.max(11,Math.min(w*.0375,h*.036)):Math.max(11,Math.min(w*.024,h*.041));
+     const note=compact?Math.max(9,w*.029):Math.max(9,Math.min(w*.014,h*.026));
+     const short=h<315||compact&&w<335;
+     const annotation=(i,at,right,main,sub)=>{
+       const alpha=ease(.69+i*.036,.882+i*.036,p);if(!alpha)return;
+       const [px,py]=at,x=right?w-pad:pad,dir=right?1:-1;
+       ctx.save();ctx.globalAlpha=alpha;
+       ctx.translate(0,(1-alpha)*7);
+       ctx.textAlign=right?'right':'left';ctx.textBaseline='middle';
+       ctx.fillStyle='#fff4e3';ctx.font='600 '+fs+'px Geist,Arial,sans-serif';
+       ctx.fillText(main,x,py-(short?0:.64*fs));
+       const length=ctx.measureText(main).width;
+       if(!short){
+         ctx.fillStyle='#f8dbbd';ctx.font='400 '+note+'px Geist,Arial,sans-serif';
+         ctx.fillText(sub,x,py+note*1.15);
+       }
+       const end=x-dir*(length+fs*.69);
+       if((end-px)*dir>8){
+         ctx.globalAlpha=alpha*.46;ctx.strokeStyle='#ffddb7';ctx.lineWidth=.85;
+         ctx.beginPath();ctx.moveTo(px+dir*6,py);ctx.lineTo(end,py);ctx.stroke();
+       }
+       ctx.globalAlpha=alpha;ctx.fillStyle='#fff4df';
+       ctx.beginPath();ctx.arc(px,py,Math.max(1.7,.135*fs),0,2*Math.PI);ctx.fill();ctx.restore();
+     };
+     const u=p*96/180,twist=ease(.167,.422,u),bulb=.673*twist,holder=bulb+.223*ease(.113,.27,u)+.10*twist;
+     const cap=holder+.46*ease(.295,.45,u);
+     annotation(0,point(-.295,.745+cap),false,'Mässing',compact?'Räfflad yta':'Fint räfflad kåpa');
+     annotation(1,point(.164,.588+holder),true,'Porslin',compact?'E27':'Isolerande sockel');
+     annotation(2,point(-.175,.035+bulb),false,'Ljus',compact?'2 200 K':'Dimbar LED, 2 200 K');
+     annotation(3,point(compact?.91:.984,compact?-1.31:-1.016),true,compact?'Glas':'Bärnstensglas',compact?'Munblåst':'Munblåst i ett stycke');
+   }
+   function sync(){
+     const progress=Math.round(position*100);
+     if(progress===prior)return;
+     prior=progress;input.value=String(progress);
+     input.parentElement.style.setProperty('--fill',String(progress/100));
+     input.setAttribute('aria-valuetext',!progress?'Hopsatt':progress===100?'Alla delar synliga':progress+' procent isär');
+   }
+   function stop(){
+     run=null;
+     play.removeAttribute('data-playing');
+     play.setAttribute('aria-label',position>=.995?'Sätt ihop lampan':'Spela animationen');
+   }
+   function manual(v){
+     interaction=true;position=clamp(v);stop();sync();schedule();
+   }
+   function animate(to,intro=false){
+     if(!intro)interaction=true;
+     if(reduced.matches||showStill||!ready||Math.abs(position-to)<.005){manual(to);return}
+     run={to,from:position,start:null,wait:intro?410:0,time:(intro?3150:1650)*Math.max(.26,Math.abs(position-to))};
+     play.setAttribute('data-playing','');play.setAttribute('aria-label','Pausa animationen');
+     schedule();
+   }
+   function tick(now){
+     raf=0;if(!inView||dead||document.hidden)return;
+     if(ready&&!interaction&&!run&&!reduced.matches&&!showStill){
+       interaction=true;animate(1,true);
+     }
+     if(run){
+       if(run.start==null)run.start=now;
+       const t=clamp((now-run.start-run.wait)/run.time);
+       position=lerp(run.from,run.to,ease(0,1,t));
+       if(t>=1)stop();else schedule();
+     }
+     sync();paint();
+   }
+   on(input,'input',()=>manual(Number(input.value)*.01));
+   on(input,'pointerdown',()=>manual(position));
+   for(const btn of el.querySelectorAll('[data-end]'))on(btn,'click',()=>animate(Number(btn.dataset.end)));
+   on(play,'click',()=>{if(run)manual(position);else animate(position>=.995?0:1)});
+   on(cv,'pointerdown',e=>{
+     if(e.button!==0||e.isPrimary===false)return;
+     drag={id:e.pointerId,x:e.clientX,from:position};cv.setPointerCapture?.(e.pointerId);
+     manual(position);
+   });
+   on(cv,'pointermove',e=>{
+     if(!drag||drag.id!==e.pointerId)return;
+     const dx=e.clientX-drag.x;
+     if(Math.abs(dx)>3)drag.didMove=true;
+     if(drag.didMove)manual(drag.from+dx/(Math.max(1,width)*.72));
+   });
+   on(cv,'pointerup',e=>{
+     if(!drag||drag.id!==e.pointerId)return;
+     if(!drag.didMove)animate(position<.5?1:0);
+     drag=null;
+   });
+   for(const event of ['pointercancel','lostpointercapture'])on(cv,event,()=>{drag=null});
+   const pause=()=>{if(run)manual(position)};
+   on(document,'visibilitychange',()=>{if(document.hidden)pause();else schedule()});
+   on(reduced,'change',()=>{if(reduced.matches){pause();manual(position>=.5?1:0)}});
+   if('IntersectionObserver' in window){
+     visible=new IntersectionObserver(([entry])=>{
+       inView=entry.isIntersecting;if(inView)schedule();else pause();
+     });visible.observe(el);
+   }
+   if('ResizeObserver' in window){resize=new ResizeObserver(fit);resize.observe(el)}
+   else on(window,'resize',fit);
+   sync();fit();
+   const hero=still('cover'),exploded=still('open');
+   const type=[0,1,2,3].map(i=>still('title'+i));still('aura');
+   Promise.all([hero,exploded,strip(),...type]).then(([a,b])=>{
+     if(dead)return;
+     if(!a||!b){fallback();return}
+     ready=true;stop();schedule();
+   });
+   return unmount;
+ }
+ window.kodLamp={mount};
+})();
+
+;
+/* projects.js */
+window.kodProjects=[
+  {
+    "key": "dk",
+    "name": "Drönarkompaniet",
+    "type": "Företagswebb",
+    "concept": false,
+    "do": "Se tre uppdrag från luften",
+    "title": "Vad kan en drönare göra för dig?",
+    "body": "En arrangör på Ullevi och en skogsägare söker helt olika svar. Med en kort film för varje tjänst kan båda hitta rätt innan de ber om en offert.",
+    "feature": "Jag gillar hur Drönarkompaniet visar sina tjänster med film. Hur skulle vi kunna göra något liknande för vårt företag?"
+  },
+  {
+    "key": "glod",
+    "name": "Veke – Glöd",
+    "type": "Produktdesign",
+    "concept": true,
+    "do": "Plocka isär lampan",
+    "title": "Vad finns under glaset?",
+    "body": "En bild visar hur lampan ser ut. När kunden själv drar isär den blir det också tydligt hur glas, porslin och mässing sitter ihop. Ett sätt att visa vad som motiverar priset.",
+    "feature": "Jag vill visa vår produkt i rörelse, ungefär som lampan i Glöd. Hur kan vi göra det?"
+  },
+  {
+    "key": "spurt",
+    "name": "SPURT",
+    "type": "E-handel",
+    "concept": true,
+    "do": "Prova butiken",
+    "title": "Från första blick till rätt storlek.",
+    "body": "Här får löparskon hela scenen. Kunden väljer storlek, lägger ett par i varukorgen och kan justera antalet utan att lämna produkten.",
+    "feature": "Jag gillar hur enkelt det är att välja storlek och handla i SPURT. Jag vill prata om en liknande butik.",
+    "sample": 0
+  },
+  {
+    "key": "strom",
+    "name": "Ström 28",
+    "type": "Produktval",
+    "concept": true,
+    "do": "Byt klädsel ombord",
+    "title": "Vilken hade du valt?",
+    "body": "Först ser du båten i sitt rätta element. Sedan kan du jämföra två klädslar i samma ljus och vinkel. Kunden får en tydligare bild av sitt val inför en provtur.",
+    "feature": "Jag vill låta kunderna jämföra olika utföranden direkt på vår sida, som i Ström 28."
+  },
+  {
+    "key": "hall",
+    "name": "Hällvik",
+    "type": "Bokning",
+    "concept": true,
+    "do": "Planera en vistelse",
+    "title": "Vad kostar en helg vid havet?",
+    "body": "Bilden väcker lusten att åka. Gästerna kan sedan välja ankomstdag och antal nätter och se både avresedag och totalpris direkt.",
+    "feature": "Jag vill göra det enklare för kunderna att se pris och planera en bokning, som hos Hällvik.",
+    "sample": 1
+  },
+  {
+    "key": "sot",
+    "name": "Sot & Salt",
+    "type": "Restaurang",
+    "concept": true,
+    "do": "Sätt ihop en meny",
+    "title": "En kväll efter egen smak.",
+    "body": "Gästen väljer antal rätter och dryck och ser hur både menyn och priset förändras. Det gör det lättare att bestämma sig inför ett restaurangbesök.",
+    "feature": "Jag gillar hur gästen kan kombinera olika val och se priset hos Sot & Salt. Jag vill diskutera en liknande lösning.",
+    "sample": 2
+  }
+];
+
+;
 /* work.js */
 (() => {
-  const section = document.querySelector('#projekt');
-  if (!section) return;
-  const get = selector => section.querySelector(selector);
-  const all = selector => Array.from(section.querySelectorAll(selector));
-  const buttons = all('.kw-index button'), panes = all('.kw-pane');
-  const viewer = get('.kw-dialog'), detail = get('.kw-detail'), hit = get('.kw-zoom');
-  const open = get('.kw-open'), count = get('.kw-count');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const easing = 'cubic-bezier(.22,1,.32,1)';
-  const wrap = i => (i + buttons.length) % buttons.length;
-  const name = i => buttons[i].querySelector('b').textContent;
-  let active = 0, transition, touch, suppressUntil = 0;
-  function select(index, direction = Math.sign(index - active)) {
-    if (active === index) return;
-    if (transition) {transition.onfinish = null; transition.cancel(); transition = null;}
-    const old = panes[active], next = panes[index], button = buttons[index];
-    panes.forEach(p => {p.hidden = p !== old && p !== next; p.style.zIndex = '';});
-    buttons[active].setAttribute('aria-pressed','false');
-    button.setAttribute('aria-pressed','true');
-    active = index;
-    open.querySelector('span').textContent = button.dataset.action;
-    hit.setAttribute('aria-label', button.dataset.action + ' – ' + name(index));
-    const label = document.createElement('span');
-    label.textContent = name(index);
-    count.replaceChildren('Koncept 0' + (index + 1) + ' / 0' + panes.length + ' ', label);
-    if (!next.animate || reduce.matches) {old.hidden = true; return;}
-    next.style.zIndex = '1';
-    transition = next.animate([
-      {clipPath:direction > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', transform:'scale(1.055)'},
-      {clipPath:'inset(0 0 0 0)', transform:'none'}
-    ],{duration:570,easing});
-    transition.onfinish = () => {old.hidden = true; next.style.zIndex = '';transition = null;};
-  }
-  buttons.forEach((v,i) => {
-    v.addEventListener('click',()=>select(i));
-    v.addEventListener('keydown',e=>{
-      const step = {ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1,Home:-i,End:buttons.length-1-i};
-      if (!Object.hasOwn(step,e.key)) return;
-      e.preventDefault();
-      select(wrap(i+step[e.key]),Math.sign(step[e.key]));
-      buttons[active].focus({preventScroll:true});
-    });
-  });
-  const cycle = direction => select(wrap(active + direction), direction);
-  all('.kw-arrows button').forEach((v,i)=>v.addEventListener('click',()=>cycle(i ? 1 : -1)));
-  hit.addEventListener('touchstart',e=>{
-    suppressUntil = 0;
-    touch = e.touches.length === 1 ? e.touches[0] : null;
-  },{passive:true});
-  hit.addEventListener('touchcancel',()=>{touch = null;},{passive:true});
-  hit.addEventListener('touchend', e=>{
-    if (!touch || !e.changedTouches.length) return;
-    const dx=e.changedTouches[0].clientX-touch.clientX, dy=e.changedTouches[0].clientY-touch.clientY;
-    touch=null;
-    if (Math.abs(dx)<38 || Math.abs(dx)<1.4*Math.abs(dy)) return;
-    suppressUntil=performance.now()+500;
-    cycle(dx<0 ? 1 : -1);
-  },{passive:true});
-  function launch() {
-    if (viewer.open) return;
-    get('#kw-case').textContent = name(active);
-    detail.dataset.current = String(active);
-    const art = new Image();
-    art.alt = '';
-    art.src = panes[active].querySelector('image').getAttribute('href');
-    detail.replaceChildren(art);
-    window.kodTry(active);
-    viewer.showModal();
-    viewer.scrollTop = 0;
-  }
-  hit.addEventListener('click',e=>{if(!e.detail || performance.now()>=suppressUntil)launch()});
-  open.addEventListener('click',launch);
-  get('.kw-dismiss').addEventListener('click',()=>viewer.close());
-  viewer.addEventListener('click',e=>{
-    if (e.target!==viewer) return;
-    const r=viewer.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)viewer.close();
-  });
-  viewer.addEventListener('close',()=>{detail.replaceChildren();window.kodTry(-1)});
+ 'use strict';
+ const root=document.querySelector('#projekt');
+ const get=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
+ const entries=window.kodProjects;
+ const view=get('.kw-view'),stage=get('.kw-demo'),close=get('.kw-x');
+ const brief=get('.kw-similar'),dk=get('.kw-film'),toggle=get('.kw-film-btn');
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const asset=path=>window.kodAsset?window.kodAsset(path):path;
+ const fields={
+   sakerhet:['Säkerhet & luftrum','Överblick över en arena och människorna som rör sig runt den.'],
+   vilt:['Vilt & natur','Från luften går det att inventera vilt över stora skogsområden.'],
+   inspektion:['Inspektion & energi','Granska tak och byggnader på nära håll från luften.']
+ };
+ let index=0,cleanup=null,trigger=null,fx=null;
+ const card=get('[data-key="dk"] .kw-enter'),loop=card.querySelector('video');
+ function play(teaser){
+   const el=teaser?loop:dk;
+   if(teaser&&(reduce.matches||navigator.connection?.saveData||view.open))return;
+   if(!el.getAttribute('src'))el.src=asset('assets/dk/loop-sakerhet.mp4');
+   el.muted=true;
+   el.play().catch(()=>{});
+ }
+ function resetTeaser(){loop.pause();loop.classList.remove('kw-playing')}
+ loop.addEventListener('playing',()=>loop.classList.add('kw-playing'));
+ loop.addEventListener('ended',resetTeaser);
+ card.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')play(true)});
+ card.addEventListener('pointerleave',resetTeaser);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){dk.pause();resetTeaser()}});
+ function changeFilm(name,manual){
+   if(!Object.hasOwn(fields,name))return;
+   all('[data-dk]').forEach(a=>a.setAttribute('aria-pressed',String(a.dataset.dk===name)));
+   get('.kw-film-copy strong').textContent=fields[name][0];
+   get('.kw-film-copy p').textContent=fields[name][1];
+   dk.pause();
+   dk.poster=asset('assets/dk/loop-'+name+'.webp');
+   dk.src=asset('assets/dk/loop-'+name+'.mp4');
+   dk.setAttribute('aria-label',fields[name].join('. '));
+   dk.load();
+   if(manual||(!reduce.matches&&!navigator.connection?.saveData))play(false);
+ }
+ function playback(){
+   toggle.classList.toggle('kw-playing',!dk.paused);
+   toggle.setAttribute('aria-label',dk.paused?'Spela film':'Pausa film');
+ }
+ ['playing','pause','ended','emptied'].forEach(s=>dk.addEventListener(s,playback));
+ toggle.addEventListener('click',()=>dk.paused?play(false):dk.pause());
+ all('[data-dk]').forEach(a=>a.addEventListener('click',()=>changeFilm(a.dataset.dk,true)));
+ function fabric(name){
+   all('[data-strom]').forEach(a=>a.setAttribute('aria-pressed',String(a.dataset.strom===name)));
+   all('[data-photo]').forEach(img=>{
+     if(!img.getAttribute('src'))img.src=asset('assets/work/'+img.dataset.photo+'.webp');
+     const show=img.dataset.photo===name;
+     img.classList.toggle('kw-selected',show);
+     img.setAttribute('aria-hidden',String(!show));
+   });
+ }
+ all('[data-strom]').forEach(a=>a.addEventListener('click',()=>fabric(a.dataset.strom)));
+ function stop(){
+   if(cleanup){cleanup();cleanup=null}
+   if(dk.getAttribute('src')){dk.pause();dk.removeAttribute('src');dk.load()}
+   window.kodTry(-1);
+   fx?.cancel();
+ }
+ function display(i){
+   stop();
+   index=(i+entries.length)%entries.length;
+   const item=entries[index],scene=item.sample===undefined?item.key:'try';
+   const active=get('[data-scene="'+scene+'"]');
+   all('[data-scene]').forEach(node=>node.hidden=node!==active);
+   view.dataset.current=item.key;
+   get('#kw-name').textContent=item.name;
+   get('#kw-kind').textContent=item.type+(item.concept?' · Designkoncept':' · Projekt');
+   get('#kw-story').textContent=item.title;
+   get('.kw-bodycopy').textContent=item.body;
+   brief.dataset.project=item.name;
+   brief.dataset.idea=item.feature;
+   if(!view.open)view.showModal();
+   view.scrollTop=0;
+   if(scene==='glod')cleanup=window.kodLamp.mount(active);
+   if(scene==='dk')changeFilm('sakerhet',false);
+   if(scene==='strom')fabric('cognac');
+   if(scene==='try'){
+     const img=new Image();
+     img.alt='';
+     img.src=asset('assets/work/'+['sprint','hall','sot'][item.sample]+'.webp');
+     get('.kw-banner').replaceChildren(img);
+     window.kodTry(item.sample);
+   }
+   if(!reduce.matches&&stage.animate)fx=stage.animate([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.22,1,.32,1)'});
+ }
+ all('.kw-enter').forEach((el,i)=>el.addEventListener('click',()=>{
+   trigger=el;resetTeaser();display(i);
+ }));
+ get('.kw-next').addEventListener('click',()=>{display(index+1);get('#kw-name').focus({preventScroll:true})});
+ close.addEventListener('click',()=>view.close());
+ view.addEventListener('click',e=>{if(e.target===view)view.close()});
+ view.addEventListener('close',()=>{if(!view.open)stop()});
+ view.addEventListener('keydown',e=>{
+   if(e.target.closest('input,select,textarea,[role=slider]')||e.metaKey||e.altKey||e.ctrlKey)return;
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();display(index+(e.key==='ArrowRight'?1:-1));close.focus({preventScroll:true})}
+ });
+ brief.addEventListener('click',()=>{view.close();trigger?.focus({preventScroll:true})});
+})();
+(() => {
+ if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const reveal=new IntersectionObserver(items=>{
+   for(const e of items)if(e.isIntersecting){
+     e.target.classList.remove('kw-wait');reveal.unobserve(e.target);
+   }
+ },{rootMargin:'0px 0px 8% 0px'});
+ document.querySelectorAll('.kw-card').forEach(el=>{
+   if(el.getBoundingClientRect().top>innerHeight)el.classList.add('kw-wait');
+   reveal.observe(el);
+ });
 })();
 
 ;
@@ -1026,6 +1441,16 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
   const copyInfo = get('copy-info');
   const draft = get('draft');
   const close = dialog.querySelector('.kc-close');
+  const source=dialog.querySelector('.kc-source');
+  let context=null;
+  function reference(project,idea){
+    context=project?{name:project,idea}:null;
+    source.hidden=!context;
+    source.querySelector('span').textContent=context?'Inspiration · '+context.name:'';
+  }
+  source.querySelector('button').addEventListener('click',()=>{
+    reference(null);updateDraft();message.focus();
+  });
   let sent = false;
   let sending = false;
   const starter = {
@@ -1046,10 +1471,10 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
 
   function updateDraft() {
     const topic = topicOptions.find(option => option.checked).value;
-    const project = [starter[topic], message.value.trim()].filter(Boolean).join('\n\n');
+    const project = [context && topic==='Rådgivning'?null:starter[topic],context?.idea,message.value.trim()].filter(Boolean).join('\n\n');
     const text = ['Hej Kod&Co!', project, fullName.value.trim(), email.value.trim()]
       .filter(Boolean).join('\n\n').replace(/\r?\n/g, '\r\n');
-    const query = new URLSearchParams({ subject: 'Projektförfrågan – ' + topic, body: text });
+    const query = new URLSearchParams({ subject: 'Projektförfrågan – ' + topic + (context?' · '+context.name:''), body: text });
     compose.href = 'mailto:hej@kodco.se?' + query.toString().replace(/\+/g, '%20');
     draft.value = text;
     copyInfo.textContent = '';
@@ -1068,6 +1493,7 @@ root.kodOrbit={draw,photo,steps,stops,ease,unit};
       form.hidden = false;
     }
     if (!sending) {
+      reference(trigger.dataset.project,trigger.dataset.idea);
       const match = topicOptions.find(option => option.value === trigger.dataset.brief);
       if (match) match.checked = true;
       updateDraft();

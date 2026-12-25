@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "mkdir -p dist && tar -xzf kodco-assets.tar.gz -C dist && cp kodco.html dist/index.html && cp kodco.css kodco.js dist/",
+  "buildCommand": "mkdir -p dist && tar -xzf kodco-assets.tar.gz -C dist && cp kodco.css kodco.js dist/ && hash=$(node -p \"require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('kodco.js')).digest('hex').slice(0,12)\") && test -n \"$hash\" && cp kodco.js \"dist/kodco-$hash.js\" && sed \"s/kodco[.]js/kodco-$hash.js/g\" kodco.html > dist/index.html",
   "outputDirectory": "dist",
   "headers": [
     {

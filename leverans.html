@@ -123,6 +123,20 @@ figure.loaded{opacity:1}
   footer{padding-top:15px}.download{min-height:48px}
 }
 @media(max-width:330px){.actions{gap:10px}.download{gap:8px;padding:0 12px}.play{gap:4px;font-size:13px}.info{gap:5px}}
+/* Keep a short start filename together. Longer paths can wrap inside the line. */
+.instructions strong{display:inline-block;vertical-align:top;max-width:100%;overflow-wrap:anywhere}
+.instructions{text-wrap:balance}
+@media(max-width:385px){
+  .info{gap:6px}
+  .info b{max-width:calc(100% - 88px);text-wrap:balance}
+  .info span:before{margin-right:5px}
+}
+@media(max-width:345px){
+  .page{width:calc(100% - 32px)}
+  .info{font-size:13px}
+  .info svg{display:none}
+  .info b{max-width:calc(100% - 64px)}
+}
   </style>
   <script src="/leverans.js?v=pad1" defer></script>
 </head>

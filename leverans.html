@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#090a0b">
+  <title>Din leverans · Kod&amp;Co.</title>
+  <link rel="icon" href="/assets/spark.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face{font-display:swap;font-family:Geist;src:url('/assets/geist.woff2') format('woff2');font-weight:100 900}
+    @font-face{font-display:swap;font-family:Mono;src:url('/assets/mono.woff2') format('woff2');font-weight:100 900}
+    :root{color-scheme:dark;--paper:#f4f4ef;--lime:#c2ff42;--dim:#a4a7a5;--line:#ffffff26;--ease:cubic-bezier(.2,.8,.15,1);background:#090a0b;color:var(--paper);font:16px/1.45 Geist,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+    *{box-sizing:border-box}
+    body,h1,p,figure{margin:0}
+    [hidden]{display:none!important}
+    a{color:inherit;text-decoration:none}
+    svg{display:block}
+    ::selection{background:var(--lime);color:#090a0b}
+    :focus-visible{outline:2px solid var(--lime);outline-offset:6px}
+    html{overflow-x:hidden}
+    body{overflow-x:hidden;background:radial-gradient(ellipse 42% 72% at 75% 48%,#232727 0%,#121517 55%,transparent 100%)}
+    .page{width:min(89%,1550px);min-height:100vh;min-height:100svh;margin:auto;display:flex;flex-direction:column}
+    header,footer,.wordmark,.secure,.help,.action,.eyebrow,.download,.type{display:flex;align-items:center}
+    header,footer{justify-content:space-between}
+    header{padding:clamp(24px,4.7vh,58px) 0}
+    .wordmark{font-size:clamp(23px,2.1vw,32px);font-weight:660;letter-spacing:-.06em;gap:.32em;line-height:1}
+    .wordmark svg{color:var(--lime);width:1em;height:1em;transform:rotate(10deg)}
+    .secure{gap:9px;color:#c7c9c6;font-size:14px;letter-spacing:-.02em}
+    .secure svg{color:var(--lime)}
+    main{flex:1;display:grid;align-items:center;grid-template-columns:53% 47%;padding:clamp(16px,2.4vh,74px) 0 clamp(28px,5.6vh,96px)}
+    .copy{position:relative;z-index:1}
+    .eyebrow,.type{font:500 clamp(11px,.88vw,14px)/1.4 Mono,monospace;text-transform:uppercase;letter-spacing:.09em}
+    .eyebrow{gap:14px;color:#b1b5b4}
+    .eyebrow span:first-child{color:var(--lime)}
+    .eyebrow i{width:30px;height:1px;background:#ffffff55}
+    h1{font-size:clamp(50px,min(7.16vw,12vh),124px);line-height:.96;font-weight:515;letter-spacing:-.076em;margin:.31em 0 .47em -.047em}
+    h1 span{display:block}
+    h1 span:last-child:after{content:'.';color:var(--lime)}
+    .action{gap:22px}
+    .download{min-height:62px;padding:0 27px;background:var(--lime);color:#10120d;border-radius:200px;font-size:18px;font-weight:610;gap:28px;letter-spacing:-.035em;justify-content:center;transition:background .3s ease,transform .3s var(--ease)}
+    .download:active{transform:scale(.97)}
+    .download svg{width:22px;height:22px}
+    .type{letter-spacing:.015em;font-weight:420;color:#bfc2bd;text-transform:none;white-space:nowrap;gap:9px;font-size:13px}
+    .type:before{content:'ZIP';font-weight:540}
+    .type span:before{content:'·';margin-right:9px;color:#818481}
+    .instructions{font-size:clamp(15px,1.15vw,18px);letter-spacing:-.012em;line-height:1.55;margin-top:24px;color:var(--dim);max-width:37ch;text-wrap:pretty}
+    strong{color:var(--paper);font-weight:500;white-space:nowrap}
+    footer{border-top:1px solid var(--line);padding:24px 0 max(30px,env(safe-area-inset-bottom));font-size:14px;letter-spacing:-.015em;color:var(--dim)}
+    .help{gap:7px;color:var(--paper);transition:color .25s}
+    .help svg{transition:transform .28s var(--ease)}
+    .scene{display:grid;place-items:center;position:relative;perspective:1300px;isolation:isolate;user-select:none;pointer-events:none}
+    .wheel{width:min(100%,64vh,720px);aspect-ratio:1;position:relative;container-type:inline-size;transform:rotateX(var(--x,5deg)) rotateY(var(--y,-12deg)) rotateZ(-9deg);transition:transform 1.3s var(--ease);transform-style:preserve-3d}
+    .wheel *{position:absolute;border-radius:50%;inset:0}
+    .scale{background:repeating-conic-gradient(#fff7 0deg .18deg,transparent .18deg 2deg);mask:radial-gradient(closest-side,transparent 97.7%,black 98%,black 99.3%,transparent 99.6%);opacity:.67}
+    .marks{background:repeating-conic-gradient(#fff9 0deg .22deg,transparent .22deg 30deg);mask:radial-gradient(closest-side,transparent 94.7%,black 95%,black 99.3%,transparent 99.6%)}
+    .orbit{inset:5.2%;border:1px solid #ffffff24}
+    .orbit:before,.orbit:after{position:absolute;content:'';border-radius:50%;width:1.4cqw;height:1.4cqw;top:50%;left:0;transform:translate(-50%,-50%);background:var(--lime);box-shadow:0 0 2cqw #baff22aa}
+    .orbit:after{left:100%;width:.65cqw;height:.65cqw;background:#fff;box-shadow:none}
+    .metal{--rim:conic-gradient(from 25deg,#26282a,#f4f5f4 6%,#878e94 10%,#34383a 18%,#15171a 21%,#777c7e 26%,#111315 30%,#91989c 37%,#fff 42%,#9fa5a9 45%,#202225 53%,#676a6a 59%,#121416 67%,#5f6267 72%,#fcfcfa 78%,#a4a7ac 84%,#292b2e 94%,#26282a);background:var(--rim)}
+    .disk{inset:8%;box-shadow:1.2cqw 2cqw 2cqw #0009,2cqw 4cqw 9cqw #000a,inset 0 0 .2cqw .1cqw #ffffff8a}
+    .disk:before,.disk:after{content:'';position:absolute;border-radius:50%;inset:.55%;background:#070809;box-shadow:inset 0 0 1cqw black,0 0 .2cqw black}
+    .disk:after{inset:1.15%;background:var(--rim);transform:rotate(170deg)}
+    .grooves{inset:9.55%;background:repeating-radial-gradient(closest-side,#04050570 0,#04050570 .15cqw,#eee1 .19cqw,#1113 .29cqw,#0009 .4cqw),conic-gradient(from 44deg,#17191c,#272b2e 8%,#111314 13%,#131518 20%,#373c40 27%,#777e83 31%,#272b2e 35%,#111314 40%,#1d2022 46%,#292b2f 52%,#0a0b0d 60%,#222527 68%,#5d6164 75%,#a2a9ae 80%,#505557 82%,#181b1c 88%,#17191c);box-shadow:0 0 .2cqw .1cqw #090a0c,inset 0 0 1.5cqw #0009}
+    .track{inset:14.6%;background:#090a0bf0;box-shadow:0 -.13cqw .2cqw #ffffff4f,0 .2cqw .6cqw #0009,inset 0 .13cqw .22cqw black}
+    .energy{inset:15.5%;background:conic-gradient(from -80deg,#c2ff42,#e3ffa3 25%,#c2ff42 41%,#ccff55 53%,#829b36 69%,#505d28 78%,#d1d6c826 78%,#d1d6c826 100%);mask:repeating-conic-gradient(black 0deg 1.2deg,transparent 1.2deg 2deg);transform:rotate(-30deg)}
+    .crown{inset:20.6%;box-shadow:0 0 0 .45cqw #090a0b,0 0 1.4cqw #0008,inset 0 0 .2cqw .12cqw #fff6}
+    .center{inset:21.5%;background:radial-gradient(135% 115% at 10% 12%,#3c3e40,#151617 45%,#080909 73%,#171a1a 92%,#353639);box-shadow:0 0 .27cqw .12cqw #000,inset 0 0 .25cqw .14cqw #babebf99}
+    .center:before{content:'';position:absolute;inset:5.4%;border:1px solid #fff2;border-radius:50%;box-shadow:0 .2cqw .2cqw #05060655}
+    .center img{inset:20%;width:60%;transform:rotate(9deg);mix-blend-mode:screen;filter:contrast(1.13) drop-shadow(0 .3cqw .17cqw #000)}
+    .scene:after{content:'';position:absolute;inset:97% 12% -6% 14%;background:#000;filter:blur(16px);opacity:.7;border-radius:50%;z-index:-1}
+    .state{display:grid;justify-items:start;align-content:center;min-height:47vh;grid-column:1/-1}
+    .state h1{font-size:clamp(38px,6.1vw,96px);max-width:15ch;margin-bottom:.3em}
+    .state p{color:#c0c3c0;max-width:47ch;line-height:1.6}
+    @media (hover:hover) {
+      .download:hover{background:#d4ff7b;transform:translateY(-3px)}
+      .download:hover .arrow{animation:bounce .6s var(--ease)}
+      .help:hover{color:var(--lime)}
+      .help:hover svg{transform:translate(2px,-2px)}
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      .copy,.scene{animation:appear .72s var(--ease) both}
+      .orbit{animation:turn 60s linear infinite}
+      .grooves{animation:turn 85s linear infinite}
+      .energy{animation:wake 1.65s var(--ease) both}
+      @keyframes turn{to{transform:rotate(360deg)}}
+      @keyframes appear{from{transform:translateY(14px);opacity:0}}
+      @keyframes wake{from{transform:rotate(-135deg);opacity:.1}}
+      @keyframes bounce{45%{transform:translateY(3px)}}
+    }
+    @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+    @media (max-width:960px){.page{width:90%}.download{min-height:56px;font-size:16px;gap:19px;padding:0 23px}.action{gap:16px}}
+    @media (max-width:1050px) and (max-aspect-ratio: 4/5), (max-width:720px) and (orientation:portrait),(max-width:620px){
+      body{background:radial-gradient(ellipse 80% 37% at 50% 27%,#232627 0%,transparent 100%)}
+      .page{width:calc(100% - 44px);max-width:510px}
+      header{padding:24px 0 10px}.secure{font-size:12px;gap:6px}.secure svg{width:14px}
+      .wordmark{font-size:22px}
+      main{grid-template-columns:1fr;align-content:center;gap:clamp(22px,3.8svh,32px);padding:20px 0 32px}
+      .scene{grid-row:1}.wheel{width:clamp(174px,min(69vw,32svh),345px);--x:4deg;--y:-8deg}
+      .copy{text-align:center}.eyebrow,.action{justify-content:center}
+      .eyebrow{font-size:11px;gap:11px}
+      h1{font-size:clamp(38px,min(12vw,6.5svh),64px);line-height:.99;margin:.36em 0 .5em}
+      h1 span{display:inline}
+      .download{min-height:54px}.instructions{margin:19px auto 0;font-size:15px;max-width:34ch}
+      footer{font-size:13px;padding:19px 0 max(22px,env(safe-area-inset-bottom))}
+      .state{justify-items:center;text-align:center;min-height:56svh}
+    }
+    @media(max-height:710px) and (max-width:620px){
+      header{padding:18px 0 5px}main{padding:14px 0 22px;gap:18px}.wheel{width:min(59vw,29svh)}.instructions{margin-top:14px}
+      footer{padding:16px 0 max(16px,env(safe-area-inset-bottom))}
+    }
+    @media (min-width:721px) and (max-height:740px) {header{padding:3.7vh 0}footer{padding:18px 0 22px}}
+    @media(max-width:360px){.page{width:calc(100% - 32px)}.download{padding:0 18px;font-size:15px;gap:12px}.secure{font-size:11px}.wordmark{font-size:20px}.action{gap:12px}.type{font-size:12px}}
+    @media(max-height:540px) and (min-width:621px){header{padding:18px 0}main{padding:8px 0 28px}h1{font-size:clamp(40px,6vw,65px)}footer{padding:16px 0}.instructions{margin-top:16px}.download{min-height:48px}}
+  </style>
+  <script src="/leverans.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="wordmark" aria-label="Kod och Co"><svg aria-hidden="true" viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="4.3" d="M16 0V32M0 16H32M4.7 4.7L27.3 27.3M4.7 27.3L27.3 4.7"/></svg>Kod&amp;Co.</div>
+      <div class="secure"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="7.5" width="12" height="9" rx="2.4"/><path d="M4.4 7.5V5a3.6 3.6 0 0 1 7.2 0v2.5M8 11v2" stroke-linecap="round"/></svg>Krypterad leverans</div>
+    </header>
+    <main>
+      <section id="state" class="state" role="status">
+        <h1 id="notice">Öppnar leveransen…</h1>
+        <p id="detail"></p>
+        <noscript>Aktivera JavaScript i webbläsaren för att öppna leveransen.</noscript>
+      </section>
+      <section id="ready" class="copy" hidden>
+        <p class="eyebrow"><span id="client"></span><i></i>Webbapp</p>
+        <h1 id="name"></h1>
+        <div class="action">
+          <a id="download" class="download" download>
+            Ladda ner
+            <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          </a>
+          <p class="type"><span id="size"></span></p>
+        </div>
+        <p class="instructions">Packa upp ZIP-filen på en dator och öppna <strong id="guide"></strong> för att komma igång.</p>
+      </section>
+      <figure id="art" class="scene" hidden aria-hidden="true">
+        <div class="wheel">
+          <div class="scale"></div><div class="marks"></div><div class="orbit"></div>
+          <div class="disk metal"></div><div class="grooves"></div><div class="track"></div>
+          <div class="energy"></div><div class="crown metal"></div><div class="center"><img id="icon" alt=""></div>
+        </div>
+      </figure>
+    </main>
+    <footer><span>Behöver du hjälp?</span><a class="help" href="mailto:hej@kodco.se">hej@kodco.se<svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M2 14L14 2M2.5 2H14V13.5"/></svg></a></footer>
+  </div>
+</body>
+</html>

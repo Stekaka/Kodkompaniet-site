@@ -41,10 +41,10 @@
       const bytes = Uint8Array.from(atob(token.replace(/-/g, '+').replace(/_/g, '/') + '=='), c => c.charCodeAt(0));
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
       const id = Array.from(digest.subarray(0,16), b => b.toString(16).padStart(2, '0')).join('');
-      const res = await fetch('/leverans-' + id + '.bin', {cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
+      const res = await fetch('/leverans-' + id + '.bin', {cache:'no-store', credentials:'same-origin', redirect:'error', referrerPolicy:'no-referrer'});
       if (current !== revision) return;
       if (res.status === 404) return unavailable();
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error('HTTP '+res.status);
       const sealed = new Uint8Array(await res.arrayBuffer());
       const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
       const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:sealed.subarray(0,12)}, key, sealed.subarray(12));
@@ -70,6 +70,7 @@
       byId('ready').hidden = byId('art').hidden = false;
     } catch (error) {
       if (current !== revision) return;
+      console.warn('Leverans', error.name, /^HTTP [0-9]{3}$/.test(error.message) ? error.message : '');
       clear();
       message('Det gick inte att öppna filen', 'Prova att ladda om sidan med hela länken. Kontakta oss om det fortfarande inte fungerar.');
     }
